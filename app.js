@@ -24,7 +24,6 @@
     selectedId: null,
     bookmarks: loadBookmarks(),
     customIntros: loadCustomIntros(),
-    showLabels: true,
     activeDay: 'ALL',
     seminarQuery: '',
     isHeaderExpanded: false,
@@ -1274,11 +1273,6 @@
       dom.focusLayer.innerHTML = '';
       applyFilters();
       resetViewport();
-    });
-    document.getElementById('btn-toggle-labels').addEventListener('click', (e) => {
-      state.showLabels = !state.showLabels;
-      dom.svg.classList.toggle('labels-hidden', !state.showLabels);
-      e.currentTarget.textContent = state.showLabels ? '부스번호 숨김' : '부스번호 표시';
     });
     document.getElementById('btn-print').addEventListener('click', () => window.print());
   }

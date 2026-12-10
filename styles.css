@@ -111,21 +111,6 @@ textarea {
   width: 100%;
 }
 
-.brand-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  width: fit-content;
-  font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  background: rgba(255, 255, 255, 0.18);
-  padding: 3px 10px;
-  border-radius: 999px;
-  margin-bottom: 4px;
-}
-
 .site-title {
   margin: 0;
   font-size: clamp(1.4rem, 2.3vw, 1.95rem);
@@ -133,17 +118,17 @@ textarea {
   letter-spacing: -0.02em;
 }
 
-/* 제목 아래 '상세 정보 보기' 폴딩 버튼 */
+/* 제목 아래 '상세 정보 보기' / '상세 정보 접기' 폴딩 버튼 (기존 0.86rem 대비 2pt 축소) */
 .btn-fold-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px 14px;
+  gap: 7px;
+  padding: 6px 13px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.48);
   background: rgba(255, 255, 255, 0.15);
   color: #ffffff;
-  font-size: 0.86rem;
+  font-size: calc(0.86rem - 2pt);
   font-weight: 700;
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
@@ -162,7 +147,7 @@ textarea {
 
 .fold-chevron {
   display: inline-block;
-  font-size: 0.85rem;
+  font-size: calc(0.85rem - 2pt);
   line-height: 1;
   transition: transform 0.2s ease;
 }
@@ -836,10 +821,6 @@ textarea {
   text-anchor: middle;
   dominant-baseline: central;
   pointer-events: none;
-}
-
-.labels-hidden .booth-label {
-  display: none;
 }
 
 @keyframes pulseRing {
