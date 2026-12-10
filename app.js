@@ -27,7 +27,7 @@
     activeDay: 'ALL',
     seminarQuery: '',
     isHeaderExpanded: false,
-    isRightPanelExpanded: true,
+    isRightMenuVisible: true,
     isSubcatExpanded: true,
     // 뷰포트 변환 상태
     scale: 1,
@@ -1061,24 +1061,33 @@
   // ==========================================
   // 11. UI 및 팝업 이벤트 바인딩
   // ==========================================
-  function toggleRightDrawer() {
-    state.isRightPanelExpanded = !state.isRightPanelExpanded;
-    const expanded = state.isRightPanelExpanded;
-    dom.rightDrawerPanel.classList.toggle('collapsed', !expanded);
-    dom.mapWorkspace.classList.toggle('right-collapsed', !expanded);
-    if (dom.rightDrawerBody) {
-      dom.rightDrawerBody.setAttribute('aria-hidden', String(!expanded));
+  function toggleRightMenu() {
+    state.isRightMenuVisible = !state.isRightMenuVisible;
+    const isOn = state.isRightMenuVisible;
+    if (dom.rightDrawerPanel) {
+      dom.rightDrawerPanel.classList.toggle('menu-hidden', !isOn);
+      dom.rightDrawerPanel.setAttribute('aria-hidden', String(!isOn));
     }
-    dom.btnToggleRightPanel.setAttribute('aria-expanded', String(expanded));
-    dom.rightPanelToggleLabel.textContent = expanded ? '필터 접기' : '필터 열기';
+    if (dom.mapWorkspace) {
+      dom.mapWorkspace.classList.toggle('right-menu-off', !isOn);
+    }
+    if (dom.btnToggleRightMenu) {
+      dom.btnToggleRightMenu.setAttribute('aria-expanded', String(isOn));
+      dom.btnToggleRightMenu.classList.toggle('is-off', !isOn);
+    }
+    if (dom.rightMenuToggleLabel) {
+      dom.rightMenuToggleLabel.textContent = isOn ? '우측 메뉴 끄기' : '우측 메뉴 켜기';
+    }
   }
 
   function bindUIEvents() {
     // 헤더 '상세 정보 보기' 폴딩 버튼
     dom.btnFoldInfo.addEventListener('click', toggleHeaderDetail);
 
-    // 우측 고정 패널 전체 접기/열기 버튼 ('필터 접기' / '필터 열기')
-    dom.btnToggleRightPanel.addEventListener('click', toggleRightDrawer);
+    // 우측 메뉴 전체 끄기/켜기 버튼
+    if (dom.btnToggleRightMenu) {
+      dom.btnToggleRightMenu.addEventListener('click', toggleRightMenu);
+    }
 
     // 검색창 외부 클릭 시 자동완성 드롭다운 닫기
     document.addEventListener('click', (e) => {
@@ -1306,12 +1315,11 @@
     dom.headerDetailPanel = document.getElementById('header-detail-panel');
     dom.btnOpenSeminarModal = document.getElementById('btn-open-seminar-modal');
 
-    // 우측 고정 패널 DOM
+    // 우측 메뉴 전체 끄기/켜기 DOM
     dom.mapWorkspace = document.getElementById('map-section');
     dom.rightDrawerPanel = document.getElementById('right-drawer-panel');
-    dom.rightDrawerBody = document.getElementById('right-drawer-body');
-    dom.btnToggleRightPanel = document.getElementById('btn-toggle-right-panel');
-    dom.rightPanelToggleLabel = document.getElementById('right-panel-toggle-label');
+    dom.btnToggleRightMenu = document.getElementById('btn-toggle-right-menu');
+    dom.rightMenuToggleLabel = document.getElementById('right-menu-toggle-label');
 
     // 배치도 및 사이드바 DOM
     dom.svg = document.getElementById('floorplan-svg');

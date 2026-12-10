@@ -100,6 +100,15 @@
             <span id="zoom-readout" class="zoom-readout">100%</span>
             <button type="button" id="btn-zoom-in" class="tool-btn" aria-label="확대">＋</button>
             <button type="button" id="btn-zoom-reset" class="tool-btn">초기화</button>
+            <button
+              type="button"
+              id="btn-toggle-right-menu"
+              class="tool-btn menu-toggle-btn"
+              aria-expanded="true"
+              aria-controls="right-drawer-panel"
+            >
+              <span id="right-menu-toggle-label">우측 메뉴 끄기</span>
+            </button>
           </div>
         </div>
 
@@ -117,17 +126,6 @@
       <aside id="right-drawer-panel" class="right-drawer-panel" aria-label="분류, 구역 필터 및 관심 부스">
         <div class="drawer-top-header">
           <span class="drawer-main-title">필터 및 관심 부스</span>
-          <button
-            type="button"
-            id="btn-toggle-right-panel"
-            class="drawer-collapse-btn"
-            aria-expanded="true"
-            aria-controls="right-drawer-panel"
-            aria-label="오른쪽 패널 접기 또는 펼치기"
-          >
-            <span id="right-panel-toggle-label">필터 접기</span>
-            <span class="drawer-chevron" aria-hidden="true">▸</span>
-          </button>
         </div>
 
         <div id="right-drawer-body" class="right-drawer-body">
