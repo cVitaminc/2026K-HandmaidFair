@@ -27,7 +27,7 @@
     activeDay: 'ALL',
     seminarQuery: '',
     isHeaderExpanded: false,
-    isRightMenuVisible: true,
+    isRightMenuVisible: false,
     isSubcatExpanded: true,
     // 뷰포트 변환 상태
     scale: 1,

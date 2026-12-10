@@ -118,20 +118,20 @@
         type="button"
         id="btn-floating-left-handle"
         class="category-floating-btn"
-        aria-expanded="true"
+        aria-expanded="false"
         aria-controls="right-drawer-panel"
         title="카테고리 메뉴 열기"
       >
         <span>카테고리</span>
       </button>
 
-      <!-- 메뉴 패널: 패널 왼쪽 바깥에 붙는 '✕' 닫기 버튼 + 상위 레이어 -->
-      <aside id="right-drawer-panel" class="right-drawer-panel" aria-label="분류, 구역 필터 및 관심 부스">
+      <!-- 메뉴 패널: 패널 왼쪽 바깥에 붙는 '✕' 닫기 버튼 + 상위 레이어 (기본값: 닫힘) -->
+      <aside id="right-drawer-panel" class="right-drawer-panel menu-hidden" aria-label="분류, 구역 필터 및 관심 부스">
         <button
           type="button"
           id="btn-toggle-right-menu"
           class="panel-outside-close-btn"
-          aria-expanded="true"
+          aria-expanded="false"
           aria-controls="right-drawer-body"
           aria-label="메뉴 닫기"
           title="메뉴 닫기"
