@@ -849,6 +849,65 @@
     let originTy = 0;
     let moved = false;
 
+    // 멀티터치(투터치 핀치 줌 & 투터치 드래그 패닝) 상태
+    const activePointers = new Map();
+    let isPinching = false;
+    let pinchStartDist = 0;
+    let pinchStartScale = 1;
+    let pinchStartMidX = 0;
+    let pinchStartMidY = 0;
+    let pinchOriginTx = 0;
+    let pinchOriginTy = 0;
+
+    function clientToSvgPoint(clientX, clientY) {
+      const rect = dom.svg.getBoundingClientRect();
+      const svgRatioX = DATA.svg.width / rect.width;
+      const svgRatioY = DATA.svg.height / rect.height;
+      const ratio = Math.max(svgRatioX, svgRatioY);
+      const offsetX = (rect.width * ratio - DATA.svg.width) / 2;
+      const offsetY = (rect.height * ratio - DATA.svg.height) / 2;
+      return {
+        x: (clientX - rect.left) * ratio - offsetX,
+        y: (clientY - rect.top) * ratio - offsetY,
+        ratio
+      };
+    }
+
+    function getPinchMetrics(p1, p2) {
+      const dx = p2.clientX - p1.clientX;
+      const dy = p2.clientY - p1.clientY;
+      const dist = Math.hypot(dx, dy);
+      const mid = clientToSvgPoint((p1.clientX + p2.clientX) / 2, (p1.clientY + p2.clientY) / 2);
+      return { dist, midX: mid.x, midY: mid.y };
+    }
+
+    function beginSinglePointerDrag(pt) {
+      isPinching = false;
+      isDragging = true;
+      moved = false;
+      startX = pt.clientX;
+      startY = pt.clientY;
+      originTx = state.tx;
+      originTy = state.ty;
+      dom.mapViewport.classList.add('dragging');
+    }
+
+    function beginTwoTouchGesture() {
+      const pts = Array.from(activePointers.values());
+      if (pts.length < 2) return;
+      const m = getPinchMetrics(pts[0], pts[1]);
+      isDragging = false;
+      isPinching = true;
+      moved = true;
+      pinchStartDist = Math.max(12, m.dist);
+      pinchStartScale = state.scale;
+      pinchStartMidX = m.midX;
+      pinchStartMidY = m.midY;
+      pinchOriginTx = state.tx;
+      pinchOriginTy = state.ty;
+      dom.mapViewport.classList.add('dragging');
+    }
+
     dom.mapViewport.addEventListener('wheel', (e) => {
       e.preventDefault();
       cancelViewportAnim();
@@ -857,18 +916,45 @@
     }, { passive: false });
 
     dom.mapViewport.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
       cancelViewportAnim();
-      isDragging = true;
-      moved = false;
-      startX = e.clientX;
-      startY = e.clientY;
-      originTx = state.tx;
-      originTy = state.ty;
-      dom.mapViewport.classList.add('dragging');
+      activePointers.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
+
+      if (activePointers.size >= 2) {
+        beginTwoTouchGesture();
+      } else if (activePointers.size === 1) {
+        beginSinglePointerDrag(e);
+      }
     });
 
     window.addEventListener('pointermove', (e) => {
+      if (!activePointers.has(e.pointerId)) return;
+      activePointers.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
+
+      if (activePointers.size >= 2) {
+        if (!isPinching) {
+          beginTwoTouchGesture();
+        }
+        const pts = Array.from(activePointers.values());
+        const m = getPinchMetrics(pts[0], pts[1]);
+        const rawScale = pinchStartScale * (m.dist / pinchStartDist);
+        const nextScale = Math.min(state.maxScale, Math.max(state.minScale, rawScale));
+
+        // 두 손가락 중점 기준 핀치 줌 + 투터치 드래그 동시 반영
+        const panDx = m.midX - pinchStartMidX;
+        const panDy = m.midY - pinchStartMidY;
+        const scaleRatio = nextScale / pinchStartScale;
+
+        state.scale = nextScale;
+        state.tx = m.midX - (pinchStartMidX - pinchOriginTx) * scaleRatio + panDx * (scaleRatio > 1 ? 0.35 : 1);
+        state.ty = m.midY - (pinchStartMidY - pinchOriginTy) * scaleRatio + panDy * (scaleRatio > 1 ? 0.35 : 1);
+        // 핀치 중심점 고정 + 투터치 드래그 이동을 직관적으로 결합
+        state.tx = m.midX - (pinchStartMidX - pinchOriginTx) * scaleRatio;
+        state.ty = m.midY - (pinchStartMidY - pinchOriginTy) * scaleRatio;
+        scheduleViewportUpdate();
+        return;
+      }
+
       if (!isDragging) return;
       const dx = e.clientX - startX;
       const dy = e.clientY - startY;
@@ -881,11 +967,24 @@
       scheduleViewportUpdate();
     });
 
-    window.addEventListener('pointerup', () => {
-      if (!isDragging) return;
-      isDragging = false;
-      dom.mapViewport.classList.remove('dragging');
-    });
+    function handlePointerRelease(e) {
+      if (activePointers.has(e.pointerId)) {
+        activePointers.delete(e.pointerId);
+      }
+      if (activePointers.size >= 2) {
+        beginTwoTouchGesture();
+      } else if (activePointers.size === 1) {
+        const remaining = Array.from(activePointers.values())[0];
+        beginSinglePointerDrag(remaining);
+      } else {
+        isPinching = false;
+        isDragging = false;
+        dom.mapViewport.classList.remove('dragging');
+      }
+    }
+
+    window.addEventListener('pointerup', handlePointerRelease);
+    window.addEventListener('pointercancel', handlePointerRelease);
 
     dom.svg.addEventListener('click', (e) => {
       if (moved) return;
@@ -1061,8 +1160,25 @@
   // ==========================================
   // 11. UI 및 팝업 이벤트 바인딩
   // ==========================================
-  function toggleRightMenu() {
-    state.isRightMenuVisible = !state.isRightMenuVisible;
+  function ensureMobileReopenButton() {
+    if (dom.mobileReopenBtn) return dom.mobileReopenBtn;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'btn-mobile-reopen-menu';
+    btn.className = 'mobile-floating-reopen';
+    btn.setAttribute('aria-label', '우측 메뉴 열기');
+    btn.innerHTML = '<span>☰</span><span>우측 메뉴 켜기</span>';
+    btn.addEventListener('click', () => {
+      if (!state.isRightMenuVisible) {
+        toggleRightMenu();
+      }
+    });
+    document.body.appendChild(btn);
+    dom.mobileReopenBtn = btn;
+    return btn;
+  }
+
+  function syncRightMenuUI() {
     const isOn = state.isRightMenuVisible;
     if (dom.rightDrawerPanel) {
       dom.rightDrawerPanel.classList.toggle('menu-hidden', !isOn);
@@ -1078,6 +1194,13 @@
     if (dom.rightMenuToggleLabel) {
       dom.rightMenuToggleLabel.textContent = isOn ? '우측 메뉴 끄기' : '우측 메뉴 켜기';
     }
+    const mobileBtn = ensureMobileReopenButton();
+    mobileBtn.classList.toggle('visible', !isOn);
+  }
+
+  function toggleRightMenu() {
+    state.isRightMenuVisible = !state.isRightMenuVisible;
+    syncRightMenuUI();
   }
 
   function bindUIEvents() {
@@ -1365,6 +1488,7 @@
     renderSeminarTable();
     setupViewportInteractions();
     bindUIEvents();
+    syncRightMenuUI();
     applyFilters();
   }
 
