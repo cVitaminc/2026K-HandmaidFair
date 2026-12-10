@@ -440,7 +440,7 @@ textarea {
   border: 1px solid var(--border-light);
 }
 
-/* 범례 & 카테고리 필터 */
+/* 분류(범례 & 일반 참가 부스 세부 카테고리) 필터 */
 .legend-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -477,6 +477,7 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 9px;
+  min-width: 0;
 }
 
 .swatch {
@@ -491,6 +492,66 @@ textarea {
   font-size: 0.78rem;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+/* 일반 참가 부스 세부 카테고리 그룹 */
+.subcat-group-box {
+  margin: 2px 0 4px;
+  padding: 8px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.subcat-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.subcat-toggle-btn {
+  border: none;
+  background: transparent;
+  color: var(--brand-crimson);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+
+.subcat-toggle-btn:hover {
+  background: var(--brand-crimson-soft);
+}
+
+.subcat-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+}
+
+.subcat-grid[hidden] {
+  display: none !important;
+}
+
+.legend-btn.subcat-btn {
+  padding: 6px 9px;
+  font-size: 0.81rem;
+  background: var(--bg-surface);
+}
+
+.legend-btn.subcat-btn .swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
 }
 
 /* 구역(Zone) 칩 필터 */
@@ -697,6 +758,44 @@ textarea {
 .booth-node[data-cat="standard"] rect {
   fill: var(--color-standard);
   stroke: var(--color-standard-border);
+}
+
+/* 일반 참가 부스 세부 카테고리별 배치도 셀 컬러 표현 */
+.booth-node[data-subcat="std_knit"] rect {
+  fill: #ffe3ec;
+  stroke: #d96b8f;
+}
+.booth-node[data-subcat="std_sewing"] rect {
+  fill: #e6e1ff;
+  stroke: #8874d9;
+}
+.booth-node[data-subcat="std_ceramic_glass"] rect {
+  fill: #ddf2ff;
+  stroke: #4d9fd6;
+}
+.booth-node[data-subcat="std_leather_wood"] rect {
+  fill: #f5e4d3;
+  stroke: #b57b45;
+}
+.booth-node[data-subcat="std_flower_scent"] rect {
+  fill: #dcf5e6;
+  stroke: #48a870;
+}
+.booth-node[data-subcat="std_acc_living"] rect {
+  fill: #fff0c7;
+  stroke: #cc9a2b;
+}
+.booth-node[data-subcat="std_food"] rect {
+  fill: #ffe4d6;
+  stroke: #d97245;
+}
+.booth-node[data-subcat="std_org"] rect {
+  fill: #dfe7f2;
+  stroke: #667d9e;
+}
+.booth-node[data-subcat="std_studio"] rect {
+  fill: #eaecef;
+  stroke: #9aa3af;
 }
 
 .booth-node[data-cat="experience"] rect {

@@ -28,6 +28,7 @@
     activeDay: 'ALL',
     seminarQuery: '',
     isHeaderExpanded: false,
+    isSubcatExpanded: true,
     // 뷰포트 변환 상태
     scale: 1,
     tx: 0,
@@ -42,7 +43,7 @@
     itemMap.set(b.id, {
       ...b,
       type: 'booth',
-      searchBlob: `${b.id} ${b.nameKo || ''} ${b.nameEn || ''} ${b.zone}구역`.toUpperCase()
+      searchBlob: `${b.id} ${b.nameKo || ''} ${b.nameEn || ''} ${b.subCategoryName || ''} ${b.zone}구역`.toUpperCase()
     });
   });
 
@@ -164,6 +165,11 @@
     return DATA.categories.find((c) => c.id === catId) || DATA.categories[5];
   }
 
+  function getSubCategoryMeta(subId) {
+    if (!subId || !Array.isArray(DATA.standardSubcategories)) return null;
+    return DATA.standardSubcategories.find((s) => s.id === subId) || null;
+  }
+
   function syncBodyModalLock() {
     const anyOpen =
       dom.modalBackdrop.classList.contains('open') ||
@@ -258,7 +264,7 @@
     // 전체 417개 출품 부스 셀
     const boothsLayer = createSvgEl('g', { id: 'booths-layer' });
     DATA.booths.forEach((booth) => {
-      const g = createSvgEl('g', {
+      const boothAttrs = {
         class: 'booth-node' + (state.bookmarks.has(booth.id) ? ' bookmarked' : ''),
         'data-item-id': booth.id,
         'data-cat': booth.category,
@@ -266,7 +272,11 @@
         role: 'button',
         tabindex: '0',
         'aria-label': `${booth.id} ${booth.nameKo || ''} 부스 상세 정보 열기`
-      });
+      };
+      if (booth.subCategory) {
+        boothAttrs['data-subcat'] = booth.subCategory;
+      }
+      const g = createSvgEl('g', boothAttrs);
       g.appendChild(createSvgEl('rect', {
         x: booth.x,
         y: booth.y,
@@ -370,8 +380,12 @@
       special: 0,
       standard: 0
     };
+    const subCounts = {};
     DATA.booths.forEach((b) => {
       counts[b.category] = (counts[b.category] || 0) + 1;
+      if (b.subCategory) {
+        subCounts[b.subCategory] = (subCounts[b.subCategory] || 0) + 1;
+      }
     });
 
     const filterCategories = DATA.categories.filter(
@@ -397,6 +411,47 @@
         <span class="legend-count">${counts[cat.id]}</span>
       `;
       legendFrag.appendChild(btn);
+
+      // '일반 참가 부스' 바로 아래에 일반 참가 부스 세부 카테고리 목록 함께 표기
+      if (cat.id === 'standard' && Array.isArray(DATA.standardSubcategories)) {
+        const groupBox = document.createElement('div');
+        groupBox.className = 'subcat-group-box';
+
+        const headerDiv = document.createElement('div');
+        headerDiv.className = 'subcat-group-header';
+        headerDiv.innerHTML = `
+          <span>일반 참가 부스 세부 분야 (${DATA.standardSubcategories.length})</span>
+          <button type="button" class="subcat-toggle-btn" id="btn-toggle-subcats" aria-expanded="${state.isSubcatExpanded}">
+            ${state.isSubcatExpanded ? '접기 ▴' : '펼치기 ▾'}
+          </button>
+        `;
+        groupBox.appendChild(headerDiv);
+
+        const subGrid = document.createElement('div');
+        subGrid.className = 'subcat-grid';
+        subGrid.id = 'subcat-grid';
+        if (!state.isSubcatExpanded) {
+          subGrid.setAttribute('hidden', '');
+        }
+
+        DATA.standardSubcategories.forEach((sub) => {
+          const subBtn = document.createElement('button');
+          subBtn.type = 'button';
+          subBtn.className = 'legend-btn subcat-btn' + (state.activeCategory === sub.id ? ' active' : '');
+          subBtn.dataset.catId = sub.id;
+          subBtn.innerHTML = `
+            <span class="legend-left">
+              <span class="swatch" style="background:${sub.color};border-color:${sub.border};"></span>
+              <span>${escapeHtml(sub.name)}</span>
+            </span>
+            <span class="legend-count">${subCounts[sub.id] || 0}</span>
+          `;
+          subGrid.appendChild(subBtn);
+        });
+
+        groupBox.appendChild(subGrid);
+        legendFrag.appendChild(groupBox);
+      }
     });
 
     const favBtn = document.createElement('button');
@@ -442,9 +497,12 @@
       const zone = node.getAttribute('data-zone') || '';
       const item = itemMap.get(id);
 
+      const subcat = node.getAttribute('data-subcat') || '';
       let matchCat = true;
       if (state.activeCategory === 'bookmarks') {
         matchCat = state.bookmarks.has(id);
+      } else if (state.activeCategory.startsWith('std_')) {
+        matchCat = subcat === state.activeCategory;
       } else if (state.activeCategory !== 'all') {
         matchCat = cat === state.activeCategory;
       }
@@ -511,10 +569,14 @@
     }
     lastBoothTrigger = document.activeElement;
     const catMeta = getCategoryMeta(item.category);
+    const subMeta = getSubCategoryMeta(item.subCategory);
     const isBookmarked = state.bookmarks.has(item.id);
 
-    dom.modalCategoryPill.style.background = catMeta.color;
-    dom.modalCategoryPill.textContent = catMeta.name;
+    dom.modalCategoryPill.style.background = subMeta ? subMeta.color : catMeta.color;
+    dom.modalCategoryPill.style.borderColor = subMeta ? subMeta.border : 'rgba(0, 0, 0, 0.15)';
+    dom.modalCategoryPill.textContent = subMeta
+      ? `${catMeta.name} · ${subMeta.name}`
+      : catMeta.name;
 
     const koName = item.nameKo || item.name || item.id;
     const enName = item.nameEn || '';
@@ -855,7 +917,7 @@
 
       const label = item.type === 'facility'
         ? item.nameKo
-        : `${item.id} · ${item.nameKo}${item.nameEn ? ' (' + item.nameEn + ')' : ''}`;
+        : `${item.id} · ${item.nameKo}${item.subCategoryName ? ' [' + item.subCategoryName + ']' : ''}`;
       dom.tooltip.textContent = label;
 
       const vpRect = dom.mapViewport.getBoundingClientRect();
@@ -906,6 +968,7 @@
     const frag = document.createDocumentFragment();
     topMatches.forEach((m) => {
       const cat = getCategoryMeta(m.category);
+      const catDisplay = m.subCategoryName ? `${cat.name} (${m.subCategoryName})` : cat.name;
       const li = document.createElement('li');
       li.className = 'search-result-item';
       li.tabIndex = 0;
@@ -914,7 +977,7 @@
       li.innerHTML = `
         <div class="result-main">
           <span class="result-name">${escapeHtml(m.nameKo || m.name)}</span>
-          <span class="result-sub">${m.nameEn ? escapeHtml(m.nameEn) + ' · ' : ''}${escapeHtml(cat.name)}</span>
+          <span class="result-sub">${m.nameEn ? escapeHtml(m.nameEn) + ' · ' : ''}${escapeHtml(catDisplay)}</span>
         </div>
         <span class="result-code-badge">${escapeHtml(codeBadge)}</span>
       `;
@@ -1045,6 +1108,19 @@
     });
 
     dom.legendGrid.addEventListener('click', (e) => {
+      const toggleBtn = e.target.closest('#btn-toggle-subcats');
+      if (toggleBtn) {
+        state.isSubcatExpanded = !state.isSubcatExpanded;
+        const subGrid = document.getElementById('subcat-grid');
+        if (subGrid) {
+          if (state.isSubcatExpanded) subGrid.removeAttribute('hidden');
+          else subGrid.setAttribute('hidden', '');
+        }
+        toggleBtn.setAttribute('aria-expanded', String(state.isSubcatExpanded));
+        toggleBtn.textContent = state.isSubcatExpanded ? '접기 ▴' : '펼치기 ▾';
+        return;
+      }
+
       const btn = e.target.closest('[data-cat-id]');
       if (!btn) return;
       const catId = btn.dataset.catId;
