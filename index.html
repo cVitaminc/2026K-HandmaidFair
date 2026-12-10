@@ -91,8 +91,6 @@
   <!-- 메인 콘텐츠: 좌측 배치도 뷰어 + 우측 접기형 고정 패널(분류, 구역 필터, 관심 부스) -->
   <main class="main-container">
     <section id="map-section" class="map-workspace" aria-label="인터랙티브 부스 배치도">
-
-           
       <!-- 좌측/메인 벡터 플로어플랜 뷰어 -->
       <div class="map-stage-card">
         <div class="map-toolbar">
@@ -102,15 +100,6 @@
             <span id="zoom-readout" class="zoom-readout">100%</span>
             <button type="button" id="btn-zoom-in" class="tool-btn" aria-label="확대">＋</button>
             <button type="button" id="btn-zoom-reset" class="tool-btn">초기화</button>
-            <button
-              type="button"
-              id="btn-toggle-right-menu"
-              class="tool-btn menu-toggle-btn"
-              aria-expanded="true"
-              aria-controls="right-drawer-panel"
-            >
-              <span id="right-menu-toggle-label">우측 메뉴 끄기</span>
-            </button>
           </div>
         </div>
 
@@ -124,8 +113,20 @@
         </div>
       </div>
 
-      <!-- 우측 고정 접기형 패널: 분류 / 구역 필터 / 관심 부스 -->
+      <!-- 우측 패널: 모바일에서는 우측 플로팅 메뉴로 출력, 좌측 상단 핸들로 접기/열기 -->
       <aside id="right-drawer-panel" class="right-drawer-panel" aria-label="분류, 구역 필터 및 관심 부스">
+        <button
+          type="button"
+          id="btn-toggle-right-menu"
+          class="panel-left-handle"
+          aria-expanded="true"
+          aria-controls="right-drawer-body"
+          title="우측 패널 접기/열기 핸들"
+        >
+          <span class="handle-grip" aria-hidden="true">⋮</span>
+          <span id="right-menu-toggle-label">우측 메뉴 끄기</span>
+        </button>
+
         <div class="drawer-top-header">
           <span class="drawer-main-title">필터 및 관심 부스</span>
         </div>
@@ -150,7 +151,6 @@
           </div>
         </div>
       </aside>
-      
     </section>
   </main>
 

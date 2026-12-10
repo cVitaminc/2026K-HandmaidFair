@@ -1160,29 +1160,10 @@
   // ==========================================
   // 11. UI 및 팝업 이벤트 바인딩
   // ==========================================
-  function ensureMobileReopenButton() {
-    if (dom.mobileReopenBtn) return dom.mobileReopenBtn;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = 'btn-mobile-reopen-menu';
-    btn.className = 'mobile-floating-reopen';
-    btn.setAttribute('aria-label', '우측 메뉴 열기');
-    btn.innerHTML = '<span>☰</span><span>우측 메뉴 켜기</span>';
-    btn.addEventListener('click', () => {
-      if (!state.isRightMenuVisible) {
-        toggleRightMenu();
-      }
-    });
-    document.body.appendChild(btn);
-    dom.mobileReopenBtn = btn;
-    return btn;
-  }
-
   function syncRightMenuUI() {
     const isOn = state.isRightMenuVisible;
     if (dom.rightDrawerPanel) {
       dom.rightDrawerPanel.classList.toggle('menu-hidden', !isOn);
-      dom.rightDrawerPanel.setAttribute('aria-hidden', String(!isOn));
     }
     if (dom.mapWorkspace) {
       dom.mapWorkspace.classList.toggle('right-menu-off', !isOn);
@@ -1194,8 +1175,6 @@
     if (dom.rightMenuToggleLabel) {
       dom.rightMenuToggleLabel.textContent = isOn ? '우측 메뉴 끄기' : '우측 메뉴 켜기';
     }
-    const mobileBtn = ensureMobileReopenButton();
-    mobileBtn.classList.toggle('visible', !isOn);
   }
 
   function toggleRightMenu() {
