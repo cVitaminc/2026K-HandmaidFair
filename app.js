@@ -495,38 +495,9 @@
       focusOnRect(item.x, item.y, item.w, item.h);
     }
 
-    renderSidebarDetailCard(item);
-
     if (openPopup) {
       openBoothModal(item);
     }
-  }
-
-  function renderSidebarDetailCard(item) {
-    const catMeta = getCategoryMeta(item.category);
-    const isBookmarked = state.bookmarks.has(item.id);
-    const nameTitle = item.nameKo || item.name;
-    const codeLabel = item.type === 'facility' ? item.zone : `${item.id} · ${item.zone}구역`;
-
-    dom.detailContainer.innerHTML = `
-      <div class="detail-header">
-        <div>
-          <h4 class="detail-code">${escapeHtml(nameTitle)}</h4>
-          <div class="detail-subcode">${escapeHtml(codeLabel)}${item.nameEn ? ' · ' + escapeHtml(item.nameEn) : ''}</div>
-        </div>
-        <span class="detail-badge" style="background:${catMeta.color};">${escapeHtml(catMeta.name)}</span>
-      </div>
-      <p class="detail-desc">${escapeHtml(getEffectiveIntro(item))}</p>
-      <div class="detail-actions">
-        <button type="button" class="btn-small primary" id="btn-reopen-popup">상세 팝업 열기</button>
-        <button type="button" class="btn-small ${isBookmarked ? 'bookmarked' : ''}" id="btn-sidebar-bookmark">
-          ${isBookmarked ? '★ 저장됨' : '☆ 관심 저장'}
-        </button>
-      </div>
-    `;
-
-    document.getElementById('btn-reopen-popup').addEventListener('click', () => openBoothModal(item));
-    document.getElementById('btn-sidebar-bookmark').addEventListener('click', () => toggleBookmark(item.id));
   }
 
   // ==========================================
@@ -648,7 +619,6 @@
 
     renderBookmarkTags();
     if (state.selectedId === id) {
-      renderSidebarDetailCard(itemMap.get(id));
       syncModalBookmarkButton(id, isBookmarked);
     }
     if (state.activeCategory === 'bookmarks') {
@@ -1156,7 +1126,6 @@
       const item = itemMap.get(state.selectedId);
       dom.modalBoothIntro.textContent = getEffectiveIntro(item);
       dom.modalEditBox.classList.remove('visible');
-      renderSidebarDetailCard(item);
     });
 
     dom.btnResetIntro.addEventListener('click', () => {
@@ -1168,7 +1137,6 @@
       dom.modalIntroTextarea.value = orig;
       dom.modalBoothIntro.textContent = orig;
       dom.modalEditBox.classList.remove('visible');
-      renderSidebarDetailCard(item);
     });
 
     // 세미나 시간표 모달 이벤트
@@ -1258,7 +1226,6 @@
     dom.searchResults = document.getElementById('search-results');
     dom.legendGrid = document.getElementById('legend-grid');
     dom.zoneChips = document.getElementById('zone-chips');
-    dom.detailContainer = document.getElementById('detail-card');
     dom.bookmarkList = document.getElementById('bookmark-list');
 
     // 부스 상세 모달 DOM
