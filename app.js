@@ -1177,7 +1177,6 @@
   // ==========================================
   function syncRightMenuUI() {
     const isOn = state.isRightMenuVisible;
-    const labelText = isOn ? '메뉴 닫기' : '메뉴 열기';
     if (dom.rightDrawerPanel) {
       dom.rightDrawerPanel.classList.toggle('menu-hidden', !isOn);
       dom.rightDrawerPanel.setAttribute('aria-hidden', String(!isOn));
@@ -1187,17 +1186,12 @@
     }
     if (dom.btnToggleRightMenu) {
       dom.btnToggleRightMenu.setAttribute('aria-expanded', String(isOn));
-      dom.btnToggleRightMenu.classList.toggle('is-off', !isOn);
-    }
-    if (dom.rightMenuToggleLabel) {
-      dom.rightMenuToggleLabel.textContent = labelText;
     }
     if (dom.btnFloatingLeftHandle) {
       dom.btnFloatingLeftHandle.setAttribute('aria-expanded', String(isOn));
-      dom.btnFloatingLeftHandle.classList.toggle('is-off', !isOn);
     }
     if (dom.floatingLeftHandleLabel) {
-      dom.floatingLeftHandleLabel.textContent = labelText;
+      dom.floatingLeftHandleLabel.textContent = '카테고리';
     }
   }
 

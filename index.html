@@ -113,31 +113,30 @@
         </div>
       </div>
 
-      <!-- 좌측/메인 메뉴 영역 좌측 상단 고정 핸들 (메뉴가 사라져도 항상 보이도록 유지) -->
+      <!-- 화면 오른쪽 아래에 항상 float 되는 '카테고리' 버튼 (메뉴 패널 레이어가 위로 올라와 가려짐) -->
       <button
         type="button"
         id="btn-floating-left-handle"
-        class="left-menu-persistent-handle"
+        class="category-floating-btn"
         aria-expanded="true"
         aria-controls="right-drawer-panel"
-        title="좌측 메뉴 열기/닫기 핸들"
+        title="카테고리 메뉴 열기"
       >
-        <span class="handle-grip" aria-hidden="true">⋮</span>
-        <span id="floating-left-handle-label">메뉴 닫기</span>
+        <span>카테고리</span>
       </button>
 
-      <!-- 메뉴 패널: 좌측 상단 핸들을 부착하고, 닫혔을 때 패널 본체가 사라져도 핸들은 유지 -->
+      <!-- 메뉴 패널: 패널 왼쪽 바깥에 붙는 '✕' 닫기 버튼 + 상위 레이어 -->
       <aside id="right-drawer-panel" class="right-drawer-panel" aria-label="분류, 구역 필터 및 관심 부스">
         <button
           type="button"
           id="btn-toggle-right-menu"
-          class="panel-left-handle"
+          class="panel-outside-close-btn"
           aria-expanded="true"
           aria-controls="right-drawer-body"
-          title="좌측 메뉴 열기/닫기 핸들"
+          aria-label="메뉴 닫기"
+          title="메뉴 닫기"
         >
-          <span class="handle-grip" aria-hidden="true">⋮</span>
-          <span id="right-menu-toggle-label">메뉴 닫기</span>
+          <span>✕</span>
         </button>
 
         <div class="drawer-top-header">
