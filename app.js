@@ -365,9 +365,7 @@
   // ==========================================
   function renderControls() {
     const counts = {
-      all: DATA.booths.length + 2,
-      seminar: 1,
-      cafeteria: 1,
+      all: DATA.booths.length,
       experience: 0,
       special: 0,
       standard: 0
@@ -376,8 +374,12 @@
       counts[b.category] = (counts[b.category] || 0) + 1;
     });
 
+    const filterCategories = DATA.categories.filter(
+      (cat) => cat.id !== 'seminar' && cat.id !== 'cafeteria'
+    );
+
     const legendFrag = document.createDocumentFragment();
-    DATA.categories.forEach((cat) => {
+    filterCategories.forEach((cat) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'legend-btn' + (state.activeCategory === cat.id ? ' active' : '');
@@ -452,7 +454,7 @@
 
       const matched = matchCat && matchZone && matchQuery;
       node.classList.toggle('dimmed', !matched);
-      if (matched) visibleCount++;
+      if (matched && item && item.type === 'booth') visibleCount++;
     });
 
     dom.visibleCount.textContent = `${visibleCount}개 표시 중`;
@@ -1048,9 +1050,6 @@
       const catId = btn.dataset.catId;
       state.activeCategory = state.activeCategory === catId && catId !== 'all' ? 'all' : catId;
       applyFilters();
-
-      if (catId === 'seminar') selectItem('FAC-SEMINAR', { focusViewport: true, openPopup: false });
-      else if (catId === 'cafeteria') selectItem('FAC-CAFE', { focusViewport: true, openPopup: false });
     });
 
     dom.zoneChips.addEventListener('click', (e) => {
