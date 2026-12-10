@@ -27,8 +27,8 @@
     activeDay: 'ALL',
     seminarQuery: '',
     isHeaderExpanded: false,
-    isRightMenuVisible: true,
     isSubcatExpanded: true,
+    isRightPanelExpanded: true,
     // 뷰포트 변환 상태
     scale: 1,
     tx: 0,
@@ -1061,33 +1061,38 @@
   // ==========================================
   // 11. UI 및 팝업 이벤트 바인딩
   // ==========================================
-  function toggleRightMenu() {
-    state.isRightMenuVisible = !state.isRightMenuVisible;
-    const isOn = state.isRightMenuVisible;
-    if (dom.rightDrawerPanel) {
-      dom.rightDrawerPanel.classList.toggle('menu-hidden', !isOn);
-      dom.rightDrawerPanel.setAttribute('aria-hidden', String(!isOn));
-    }
-    if (dom.mapWorkspace) {
-      dom.mapWorkspace.classList.toggle('right-menu-off', !isOn);
-    }
-    if (dom.btnToggleRightMenu) {
-      dom.btnToggleRightMenu.setAttribute('aria-expanded', String(isOn));
-      dom.btnToggleRightMenu.classList.toggle('is-off', !isOn);
-    }
-    if (dom.rightMenuToggleLabel) {
-      dom.rightMenuToggleLabel.textContent = isOn ? '우측 메뉴 끄기' : '우측 메뉴 켜기';
-    }
+  function toggleRightDrawer() {
+    state.isRightPanelExpanded = !state.isRightPanelExpanded;
+    dom.rightDrawerPanel.classList.toggle('collapsed', !state.isRightPanelExpanded);
+    dom.mapWorkspace.classList.toggle('right-collapsed', !state.isRightPanelExpanded);
+    dom.btnToggleRightPanel.setAttribute('aria-expanded', String(state.isRightPanelExpanded));
+    dom.rightPanelToggleLabel.textContent = state.isRightPanelExpanded ? '패널 접기' : '필터 열기';
   }
 
   function bindUIEvents() {
     // 헤더 '상세 정보 보기' 폴딩 버튼
     dom.btnFoldInfo.addEventListener('click', toggleHeaderDetail);
 
-    // 우측 메뉴 전체 끄기/켜기 버튼
-    if (dom.btnToggleRightMenu) {
-      dom.btnToggleRightMenu.addEventListener('click', toggleRightMenu);
-    }
+    // 우측 고정 패널 전체 접기/열기 버튼
+    dom.btnToggleRightPanel.addEventListener('click', toggleRightDrawer);
+
+    // 우측 패널 내 개별 섹션(분류 / 구역 필터 / 관심 부스) 접기/열기 토글
+    dom.rightDrawerPanel.addEventListener('click', (e) => {
+      const secHeader = e.target.closest('.section-toggle-header');
+      if (!secHeader) return;
+      const targetId = secHeader.getAttribute('data-section-target');
+      const targetBody = targetId ? document.getElementById(targetId) : null;
+      if (!targetBody) return;
+
+      const isExpanded = secHeader.getAttribute('aria-expanded') === 'true';
+      const nextExpanded = !isExpanded;
+      secHeader.setAttribute('aria-expanded', String(nextExpanded));
+      if (nextExpanded) {
+        targetBody.removeAttribute('hidden');
+      } else {
+        targetBody.setAttribute('hidden', '');
+      }
+    });
 
     // 검색창 외부 클릭 시 자동완성 드롭다운 닫기
     document.addEventListener('click', (e) => {
@@ -1306,6 +1311,7 @@
       applyFilters();
       resetViewport();
     });
+    document.getElementById('btn-print').addEventListener('click', () => window.print());
   }
 
   function init() {
@@ -1315,11 +1321,11 @@
     dom.headerDetailPanel = document.getElementById('header-detail-panel');
     dom.btnOpenSeminarModal = document.getElementById('btn-open-seminar-modal');
 
-    // 우측 메뉴 전체 끄기/켜기 DOM
+    // 우측 고정 패널 DOM
     dom.mapWorkspace = document.getElementById('map-section');
     dom.rightDrawerPanel = document.getElementById('right-drawer-panel');
-    dom.btnToggleRightMenu = document.getElementById('btn-toggle-right-menu');
-    dom.rightMenuToggleLabel = document.getElementById('right-menu-toggle-label');
+    dom.btnToggleRightPanel = document.getElementById('btn-toggle-right-panel');
+    dom.rightPanelToggleLabel = document.getElementById('right-panel-toggle-label');
 
     // 배치도 및 사이드바 DOM
     dom.svg = document.getElementById('floorplan-svg');
