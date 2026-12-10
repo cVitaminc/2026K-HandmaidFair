@@ -1,0 +1,1127 @@
+/**
+ * K-핸드메이드페어 2026 인터랙티브 배치도 & 출품업체 상세 팝업 애플리케이션 (app.js)
+ * - data.js(417개 부스 출품업체 데이터) 및 styles.css와 분리된 모듈형 컨트롤러
+ * - 부스 셀 클릭 시 '부스명', '부스 번호(부스 위치)', '소개문구' 상세 팝업(모달) 표시
+ */
+(function () {
+  'use strict';
+
+  const DATA = window.FAIR_DATA;
+  if (!DATA) {
+    console.error('FAIR_DATA가 로드되지 않았습니다. data.js 연결을 확인하세요.');
+    return;
+  }
+
+  const STORAGE_BOOKMARKS_KEY = 'khf2026_bookmarked_booths';
+  const STORAGE_CUSTOM_INTRO_KEY = 'khf2026_custom_intros';
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  const state = {
+    activeCategory: 'all',
+    activeZone: 'ALL',
+    searchQuery: '',
+    selectedId: null,
+    bookmarks: loadBookmarks(),
+    customIntros: loadCustomIntros(),
+    showLabels: true,
+    activeDay: 'ALL',
+    seminarQuery: '',
+    // 뷰포트 변환 상태
+    scale: 1,
+    tx: 0,
+    ty: 0,
+    minScale: 0.75,
+    maxScale: 5.5
+  };
+
+  // O(1) 조회를 위한 부스 및 주요 시설 맵 인덱싱
+  const itemMap = new Map();
+  DATA.booths.forEach((b) => {
+    itemMap.set(b.id, {
+      ...b,
+      type: 'booth',
+      searchBlob: `${b.id} ${b.nameKo || ''} ${b.nameEn || ''} ${b.zone}구역`.toUpperCase()
+    });
+  });
+
+  itemMap.set(DATA.facilities.cafeteria.id, {
+    ...DATA.facilities.cafeteria,
+    type: 'facility',
+    nameKo: DATA.facilities.cafeteria.name,
+    nameEn: 'Cafeteria & Lounge',
+    displayName: '카페테리아 (Cafeteria)',
+    locationText: '코엑스 1층 B홀 서측 휴게 공간 (P-05 ~ P-08 부스 인접)',
+    intro: '전시장 서측에 마련된 관람객 휴게 및 식음료 이용 공간입니다. 전시 관람 중 편안하게 휴식을 취하실 수 있습니다.',
+    relatedBooths: [],
+    zone: '서측 편의시설',
+    searchBlob: 'FAC-CAFE 카페테리아 CAFETERIA 휴게공간'
+  });
+
+  itemMap.set(DATA.facilities.seminar.id, {
+    ...DATA.facilities.seminar,
+    type: 'facility',
+    nameKo: DATA.facilities.seminar.name,
+    nameEn: 'Seminar Hall',
+    displayName: '세미나장 (Seminar Hall)',
+    locationText: '코엑스 1층 B홀 서측 세미나장 (P-01 ~ P-03 부스 상단)',
+    intro: '12월 17일(목)부터 12월 20일(일)까지 4일간 공예 사진, 컬러 브랜딩, 계약·법률, 부스 VMD, 글로벌 진출 등 총 11개 전문 강연이 진행되는 공식 세미나장입니다.',
+    relatedBooths: [],
+    zone: '서측 부대시설',
+    searchBlob: 'FAC-SEMINAR 세미나장 SEMINAR 강연장'
+  });
+
+  const dom = {};
+  let lastFocusedElement = null;
+
+  function loadBookmarks() {
+    try {
+      const raw = localStorage.getItem(STORAGE_BOOKMARKS_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(parsed) ? parsed : []);
+    } catch (_) {
+      return new Set();
+    }
+  }
+
+  function saveBookmarks() {
+    try {
+      localStorage.setItem(STORAGE_BOOKMARKS_KEY, JSON.stringify(Array.from(state.bookmarks)));
+    } catch (_) {}
+  }
+
+  function loadCustomIntros() {
+    try {
+      const raw = localStorage.getItem(STORAGE_CUSTOM_INTRO_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveCustomIntros() {
+    try {
+      localStorage.setItem(STORAGE_CUSTOM_INTRO_KEY, JSON.stringify(state.customIntros));
+    } catch (_) {}
+  }
+
+  function getEffectiveIntro(item) {
+    if (state.customIntros[item.id]) {
+      return state.customIntros[item.id];
+    }
+    return item.intro || item.desc || '';
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function debounce(fn, delay) {
+    let timer = null;
+    return function (...args) {
+      clearTimeout(timer);
+      timer = setTimeout(() => fn.apply(this, args), delay);
+    };
+  }
+
+  function createSvgEl(tag, attrs) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      el.setAttribute(k, String(v));
+    }
+    return el;
+  }
+
+  function getCategoryMeta(catId) {
+    return DATA.categories.find((c) => c.id === catId) || DATA.categories[5];
+  }
+
+  // ==========================================
+  // 1. SVG 배치도 일괄 렌더링 (DocumentFragment 최적화)
+  // ==========================================
+  function renderFloorPlan() {
+    const svg = dom.svg;
+    svg.setAttribute('viewBox', `0 0 ${DATA.svg.width} ${DATA.svg.height}`);
+
+    const viewportLayer = createSvgEl('g', { id: 'viewport-layer' });
+    const frag = document.createDocumentFragment();
+
+    // 외벽 폴리곤
+    const wallPoints = DATA.svg.wallPolygon.map((pt) => pt.join(',')).join(' ');
+    frag.appendChild(createSvgEl('polygon', {
+      points: wallPoints,
+      class: 'hall-wall'
+    }));
+
+    // 카페테리아
+    const cafe = DATA.facilities.cafeteria;
+    const cafeGroup = createSvgEl('g', {
+      class: 'facility-node',
+      'data-item-id': cafe.id,
+      'data-cat': 'cafeteria',
+      role: 'button',
+      tabindex: '0',
+      'aria-label': '카페테리아 상세 보기'
+    });
+    cafeGroup.appendChild(createSvgEl('rect', {
+      x: cafe.x, y: cafe.y, width: cafe.w, height: cafe.h,
+      fill: '#ffcccc', stroke: '#e59898', 'stroke-width': 1.2, rx: 3
+    }));
+    const cx = cafe.x + cafe.w / 2;
+    const cy = cafe.y + cafe.h / 2 - 14;
+    cafeGroup.appendChild(createSvgEl('rect', {
+      x: cx - 22, y: cy - 22, width: 44, height: 30, rx: 3,
+      fill: '#fff5ee', stroke: '#5a3826', 'stroke-width': 1.5
+    }));
+    cafeGroup.appendChild(createSvgEl('path', {
+      d: `M ${cx - 25} ${cy - 22} L ${cx + 25} ${cy - 22} L ${cx + 22} ${cy - 12} L ${cx - 22} ${cy - 12} Z`,
+      fill: '#e05a47', stroke: '#5a3826', 'stroke-width': 1.3
+    }));
+    const cafeText = createSvgEl('text', {
+      x: cx, y: cy + 32, fill: '#1e2024', 'font-size': 21, 'font-weight': 800, 'text-anchor': 'middle'
+    });
+    cafeText.textContent = '카페테리아';
+    cafeGroup.appendChild(cafeText);
+    frag.appendChild(cafeGroup);
+
+    // 세미나장
+    const sem = DATA.facilities.seminar;
+    const semGroup = createSvgEl('g', {
+      class: 'facility-node',
+      'data-item-id': sem.id,
+      'data-cat': 'seminar',
+      role: 'button',
+      tabindex: '0',
+      'aria-label': '세미나장 상세 보기'
+    });
+    semGroup.appendChild(createSvgEl('rect', {
+      x: sem.x, y: sem.y, width: sem.w, height: sem.h,
+      fill: '#ffffcc', stroke: '#d8c95b', 'stroke-width': 1.2, rx: 3
+    }));
+    const semText = createSvgEl('text', {
+      x: sem.x + sem.w / 2, y: sem.y + sem.h / 2 + 4,
+      fill: '#1e2024', 'font-size': 21, 'font-weight': 800, 'text-anchor': 'middle'
+    });
+    semText.textContent = '세미나장';
+    semGroup.appendChild(semText);
+    frag.appendChild(semGroup);
+
+    // 전체 417개 출품 부스 셀
+    const boothsLayer = createSvgEl('g', { id: 'booths-layer' });
+    DATA.booths.forEach((booth) => {
+      const g = createSvgEl('g', {
+        class: 'booth-node' + (state.bookmarks.has(booth.id) ? ' bookmarked' : ''),
+        'data-item-id': booth.id,
+        'data-cat': booth.category,
+        'data-zone': booth.zone,
+        role: 'button',
+        tabindex: '0',
+        'aria-label': `${booth.id} ${booth.nameKo || ''} 부스 상세 정보 열기`
+      });
+      g.appendChild(createSvgEl('rect', {
+        x: booth.x,
+        y: booth.y,
+        width: booth.w,
+        height: booth.h,
+        rx: 1.4
+      }));
+
+      const minDim = Math.min(booth.w, booth.h);
+      const fontSize = minDim > 45 ? 10.5 : minDim > 28 ? 7.6 : 6.4;
+      const label = createSvgEl('text', {
+        x: booth.x + booth.w / 2,
+        y: booth.y + booth.h / 2,
+        class: 'booth-label',
+        'font-size': fontSize
+      });
+      label.textContent = booth.id;
+      g.appendChild(label);
+      boothsLayer.appendChild(g);
+    });
+    frag.appendChild(boothsLayer);
+
+    // 기둥, 소화전, 출입구, 서비스센터, 화장실
+    const structLayer = createSvgEl('g', { id: 'structure-layer', 'pointer-events': 'none' });
+    DATA.facilities.pillars.forEach((p) => {
+      structLayer.appendChild(createSvgEl('rect', {
+        x: p.x, y: p.y, width: p.w, height: p.h, fill: '#111317'
+      }));
+      if (p.hydrant === 'right') {
+        structLayer.appendChild(createSvgEl('rect', {
+          x: p.x + p.w - 4.2, y: p.y + 2, width: 2.8, height: p.h - 4, fill: '#ef1c1c'
+        }));
+      } else if (p.hydrant === 'left') {
+        structLayer.appendChild(createSvgEl('rect', {
+          x: p.x + 1.6, y: p.y + 2, width: 2.8, height: p.h - 4, fill: '#ef1c1c'
+        }));
+      }
+    });
+
+    DATA.facilities.roundMarkers.forEach((m) => {
+      structLayer.appendChild(createSvgEl('ellipse', {
+        cx: m.x + m.w / 2, cy: m.y + m.h / 2, rx: m.w / 2, ry: m.h / 2, fill: '#111317'
+      }));
+    });
+
+    DATA.facilities.entrances.forEach((ent) => {
+      structLayer.appendChild(createSvgEl('rect', {
+        x: ent.x, y: ent.y, width: ent.w, height: ent.h, fill: '#cf0e36', rx: 2
+      }));
+      const t = createSvgEl('text', {
+        x: ent.x + ent.w / 2, y: ent.y + ent.h / 2 + 0.5,
+        fill: '#ffffff', 'font-size': 8.6, 'font-weight': 800,
+        'text-anchor': 'middle', 'dominant-baseline': 'central'
+      });
+      t.textContent = '출입구 Entrance / Exit';
+      structLayer.appendChild(t);
+    });
+
+    const svc = DATA.facilities.serviceCenter;
+    structLayer.appendChild(createSvgEl('rect', {
+      x: svc.x, y: svc.y, width: svc.w, height: svc.h, fill: '#828282', rx: 1.5
+    }));
+    const svcText = createSvgEl('text', {
+      x: svc.x + svc.w / 2, y: svc.y + svc.h / 2 + 0.4,
+      fill: '#ffffff', 'font-size': 6.4, 'font-weight': 700,
+      'text-anchor': 'middle', 'dominant-baseline': 'central'
+    });
+    svcText.textContent = '서비스센터';
+    structLayer.appendChild(svcText);
+
+    DATA.facilities.restrooms.forEach((wc) => {
+      const cxWc = wc.x + wc.w / 2;
+      const cyWc = wc.y + wc.h / 2;
+      const color = wc.type === 'men' ? '#0c76c4' : '#f7778f';
+      structLayer.appendChild(createSvgEl('circle', {
+        cx: cxWc, cy: cyWc - 4, r: 2.3, fill: color
+      }));
+      structLayer.appendChild(createSvgEl('rect', {
+        x: cxWc - 2.6, y: cyWc - 1, width: 5.2, height: 7.5, rx: 1.5, fill: color
+      }));
+    });
+
+    frag.appendChild(structLayer);
+
+    const focusLayer = createSvgEl('g', { id: 'focus-layer' });
+    frag.appendChild(focusLayer);
+
+    viewportLayer.appendChild(frag);
+    svg.appendChild(viewportLayer);
+    dom.viewportLayer = viewportLayer;
+    dom.focusLayer = focusLayer;
+  }
+
+  // ==========================================
+  // 2. 좌측 컨트롤 패널 렌더링
+  // ==========================================
+  function renderControls() {
+    const counts = {
+      all: DATA.booths.length + 2,
+      seminar: 1,
+      cafeteria: 1,
+      experience: 0,
+      special: 0,
+      standard: 0
+    };
+    DATA.booths.forEach((b) => {
+      counts[b.category] = (counts[b.category] || 0) + 1;
+    });
+
+    const legendFrag = document.createDocumentFragment();
+    DATA.categories.forEach((cat) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'legend-btn' + (state.activeCategory === cat.id ? ' active' : '');
+      btn.dataset.catId = cat.id;
+
+      const swatchStyle = cat.id === 'all'
+        ? `background: ${cat.color}; border-color: ${cat.color};`
+        : `background: ${cat.color}; border-color: ${cat.border};`;
+
+      btn.innerHTML = `
+        <span class="legend-left">
+          <span class="swatch" style="${swatchStyle}"></span>
+          <span>${escapeHtml(cat.name)}</span>
+        </span>
+        <span class="legend-count">${counts[cat.id]}</span>
+      `;
+      legendFrag.appendChild(btn);
+    });
+
+    const favBtn = document.createElement('button');
+    favBtn.type = 'button';
+    favBtn.className = 'legend-btn' + (state.activeCategory === 'bookmarks' ? ' active' : '');
+    favBtn.dataset.catId = 'bookmarks';
+    favBtn.innerHTML = `
+      <span class="legend-left">
+        <span class="swatch" style="background:#ffe066;border-color:#d99b00;"></span>
+        <span>★ 관심 부스 모아보기</span>
+      </span>
+      <span class="legend-count" id="fav-legend-count">${state.bookmarks.size}</span>
+    `;
+    legendFrag.appendChild(favBtn);
+
+    dom.legendGrid.innerHTML = '';
+    dom.legendGrid.appendChild(legendFrag);
+
+    const zoneFrag = document.createDocumentFragment();
+    ['ALL', ...DATA.zones].forEach((z) => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'zone-chip' + (state.activeZone === z ? ' active' : '');
+      chip.dataset.zone = z;
+      chip.textContent = z === 'ALL' ? '전체 구역' : `${z}구역`;
+      zoneFrag.appendChild(chip);
+    });
+    dom.zoneChips.innerHTML = '';
+    dom.zoneChips.appendChild(zoneFrag);
+  }
+
+  // ==========================================
+  // 3. 필터링 적용 (부스명 국/영문 + 부스번호 모두 매칭)
+  // ==========================================
+  function applyFilters() {
+    const q = state.searchQuery.trim().toUpperCase();
+    let visibleCount = 0;
+
+    const nodes = dom.svg.querySelectorAll('[data-item-id]');
+    nodes.forEach((node) => {
+      const id = node.getAttribute('data-item-id');
+      const cat = node.getAttribute('data-cat');
+      const zone = node.getAttribute('data-zone') || '';
+      const item = itemMap.get(id);
+
+      let matchCat = true;
+      if (state.activeCategory === 'bookmarks') {
+        matchCat = state.bookmarks.has(id);
+      } else if (state.activeCategory !== 'all') {
+        matchCat = cat === state.activeCategory;
+      }
+
+      const matchZone = state.activeZone === 'ALL' || zone === state.activeZone;
+      const matchQuery = !q || (item && item.searchBlob.includes(q));
+
+      const matched = matchCat && matchZone && matchQuery;
+      node.classList.toggle('dimmed', !matched);
+      if (matched) visibleCount++;
+    });
+
+    dom.visibleCount.textContent = `${visibleCount}개 표시 중`;
+
+    dom.legendGrid.querySelectorAll('.legend-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.catId === state.activeCategory);
+    });
+    dom.zoneChips.querySelectorAll('.zone-chip').forEach((chip) => {
+      chip.classList.toggle('active', chip.dataset.zone === state.activeZone);
+    });
+  }
+
+  // ==========================================
+  // 4. 부스 셀 선택 & 부스 상세 정보 팝업(모달) 열기
+  // ==========================================
+  function selectItem(itemId, options = {}) {
+    const { focusViewport = false, openPopup = true } = options;
+    const item = itemMap.get(itemId);
+    if (!item) return;
+
+    state.selectedId = itemId;
+
+    dom.svg.querySelectorAll('.selected').forEach((el) => el.classList.remove('selected'));
+    const targetNode = dom.svg.querySelector(`[data-item-id="${itemId}"]`);
+    if (targetNode) {
+      targetNode.classList.add('selected');
+    }
+
+    dom.focusLayer.innerHTML = '';
+    dom.focusLayer.appendChild(createSvgEl('rect', {
+      x: item.x - 3,
+      y: item.y - 3,
+      width: item.w + 6,
+      height: item.h + 6,
+      rx: 4,
+      class: 'focus-ring'
+    }));
+
+    if (focusViewport) {
+      focusOnRect(item.x, item.y, item.w, item.h);
+    }
+
+    renderSidebarDetailCard(item);
+
+    if (openPopup) {
+      openBoothModal(item);
+    }
+  }
+
+  function renderSidebarDetailCard(item) {
+    const catMeta = getCategoryMeta(item.category);
+    const isBookmarked = state.bookmarks.has(item.id);
+    const nameTitle = item.nameKo || item.name;
+    const codeLabel = item.type === 'facility' ? item.zone : `${item.id} · ${item.zone}구역`;
+
+    dom.detailContainer.innerHTML = `
+      <div class="detail-header">
+        <div>
+          <h4 class="detail-code">${escapeHtml(nameTitle)}</h4>
+          <div class="detail-subcode">${escapeHtml(codeLabel)}${item.nameEn ? ' · ' + escapeHtml(item.nameEn) : ''}</div>
+        </div>
+        <span class="detail-badge" style="background:${catMeta.color};">${escapeHtml(catMeta.name)}</span>
+      </div>
+      <p class="detail-desc">${escapeHtml(getEffectiveIntro(item))}</p>
+      <div class="detail-actions">
+        <button type="button" class="btn-small primary" id="btn-reopen-popup">상세 팝업 열기</button>
+        <button type="button" class="btn-small ${isBookmarked ? 'bookmarked' : ''}" id="btn-sidebar-bookmark">
+          ${isBookmarked ? '★ 저장됨' : '☆ 관심 저장'}
+        </button>
+      </div>
+    `;
+
+    document.getElementById('btn-reopen-popup').addEventListener('click', () => openBoothModal(item));
+    document.getElementById('btn-sidebar-bookmark').addEventListener('click', () => toggleBookmark(item.id));
+  }
+
+  // ==========================================
+  // 5. 부스 상세 정보 모달 팝업 (부스명 / 부스 번호(위치) / 소개문구)
+  // ==========================================
+  function openBoothModal(item) {
+    lastFocusedElement = document.activeElement;
+    const catMeta = getCategoryMeta(item.category);
+    const isBookmarked = state.bookmarks.has(item.id);
+
+    // 1) 상단 카테고리 배지
+    const swatchColor = catMeta.color;
+    dom.modalCategoryPill.style.background = swatchColor;
+    dom.modalCategoryPill.textContent = catMeta.name;
+
+    // 2) 부스명 (국문 간판명 + 영문 간판명)
+    const koName = item.nameKo || item.name || item.id;
+    const enName = item.nameEn || '';
+    dom.modalBoothName.innerHTML = `
+      ${escapeHtml(koName)}
+      ${enName ? `<span class="modal-booth-en">${escapeHtml(enName)}</span>` : ''}
+    `;
+
+    // 3) 부스 번호 (부스 위치)
+    const badgeCode = item.type === 'facility' ? (item.id === 'FAC-CAFE' ? '카페테리아' : '세미나장') : item.id;
+    const posDesc = item.locationText
+      ? item.locationText.replace(new RegExp('^' + item.id + '\s*\((.*)\)$'), '$1')
+      : `${item.zone}구역`;
+
+    let relatedHtml = '';
+    if (item.relatedBooths && item.relatedBooths.length > 0) {
+      const btns = item.relatedBooths
+        .map((code) => `<button type="button" class="related-booth-btn" data-jump-booth="${escapeHtml(code)}">${escapeHtml(code)}</button>`)
+        .join('');
+      relatedHtml = `<div class="modal-related-booths"><span>함께 운영하는 부스:</span>${btns}</div>`;
+    }
+
+    dom.modalBoothLocation.innerHTML = `
+      <div class="modal-location-row">
+        <span class="modal-code-chip">${escapeHtml(badgeCode)}</span>
+        <span class="modal-location-text">${escapeHtml(posDesc)}</span>
+      </div>
+      ${relatedHtml}
+    `;
+
+    // 4) 소개문구 (+ 사용자 맞춤 편집 지원)
+    const currentIntro = getEffectiveIntro(item);
+    dom.modalBoothIntro.textContent = currentIntro;
+    dom.modalIntroTextarea.value = currentIntro;
+    dom.modalEditBox.classList.remove('visible');
+
+    // 하단 버튼 상태 동기화
+    syncModalBookmarkButton(item.id, isBookmarked);
+
+    if (item.id === 'FAC-SEMINAR') {
+      dom.modalLocateBtn.textContent = '세미나 시간표 보기 ↓';
+    } else {
+      dom.modalLocateBtn.textContent = '배치도에서 위치 확대';
+    }
+
+    dom.modalBackdrop.classList.add('open');
+    dom.modalBackdrop.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('modal-open');
+    dom.modalCloseBtn.focus();
+  }
+
+  function closeBoothModal() {
+    if (!dom.modalBackdrop.classList.contains('open')) return;
+    dom.modalBackdrop.classList.remove('open');
+    dom.modalBackdrop.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('modal-open');
+    if (lastFocusedElement && typeof lastFocusedElement.focus === 'function') {
+      lastFocusedElement.focus();
+    }
+  }
+
+  function syncModalBookmarkButton(id, isBookmarked) {
+    dom.modalBookmarkBtn.classList.toggle('bookmarked', isBookmarked);
+    dom.modalBookmarkBtn.textContent = isBookmarked ? '★ 관심 부스 저장됨' : '☆ 관심 부스 저장';
+    dom.modalBookmarkBtn.dataset.targetId = id;
+  }
+
+  function toggleBookmark(id) {
+    if (state.bookmarks.has(id)) {
+      state.bookmarks.delete(id);
+    } else {
+      state.bookmarks.add(id);
+    }
+    saveBookmarks();
+
+    const isBookmarked = state.bookmarks.has(id);
+    const node = dom.svg.querySelector(`[data-item-id="${id}"]`);
+    if (node) {
+      node.classList.toggle('bookmarked', isBookmarked);
+    }
+    const favCountEl = document.getElementById('fav-legend-count');
+    if (favCountEl) favCountEl.textContent = String(state.bookmarks.size);
+
+    renderBookmarkTags();
+    if (state.selectedId === id) {
+      renderSidebarDetailCard(itemMap.get(id));
+      syncModalBookmarkButton(id, isBookmarked);
+    }
+    if (state.activeCategory === 'bookmarks') {
+      applyFilters();
+    }
+  }
+
+  function renderBookmarkTags() {
+    if (state.bookmarks.size === 0) {
+      dom.bookmarkList.innerHTML = '<span style="font-size:0.8rem;color:var(--text-muted);">저장된 관심 부스가 없습니다. 부스를 클릭해 저장해 보세요.</span>';
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    Array.from(state.bookmarks).sort().forEach((id) => {
+      const item = itemMap.get(id);
+      if (!item) return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'bookmark-tag';
+      btn.dataset.bookmarkId = id;
+      const label = item.type === 'facility' ? item.nameKo : `${id} ${item.nameKo}`;
+      btn.textContent = `★ ${label}`;
+      frag.appendChild(btn);
+    });
+    dom.bookmarkList.innerHTML = '';
+    dom.bookmarkList.appendChild(frag);
+  }
+
+  // ==========================================
+  // 6. GPU 가속 SVG 뷰포트 줌 & 팬
+  // ==========================================
+  let rafPending = false;
+
+  function scheduleViewportUpdate() {
+    if (rafPending) return;
+    rafPending = true;
+    requestAnimationFrame(() => {
+      rafPending = false;
+      dom.viewportLayer.setAttribute(
+        'transform',
+        `translate(${state.tx.toFixed(2)}, ${state.ty.toFixed(2)}) scale(${state.scale.toFixed(4)})`
+      );
+      dom.zoomReadout.textContent = `${Math.round(state.scale * 100)}%`;
+    });
+  }
+
+  function resetViewport() {
+    state.scale = 1;
+    state.tx = 0;
+    state.ty = 0;
+    scheduleViewportUpdate();
+  }
+
+  function zoomAtPoint(factor, clientX, clientY) {
+    const rect = dom.svg.getBoundingClientRect();
+    const svgRatioX = DATA.svg.width / rect.width;
+    const svgRatioY = DATA.svg.height / rect.height;
+    const ratio = Math.max(svgRatioX, svgRatioY);
+
+    const offsetX = (rect.width * ratio - DATA.svg.width) / 2;
+    const offsetY = (rect.height * ratio - DATA.svg.height) / 2;
+
+    const px = (clientX - rect.left) * ratio - offsetX;
+    const py = (clientY - rect.top) * ratio - offsetY;
+
+    const nextScale = Math.min(state.maxScale, Math.max(state.minScale, state.scale * factor));
+    const actualFactor = nextScale / state.scale;
+
+    state.tx = px - (px - state.tx) * actualFactor;
+    state.ty = py - (py - state.ty) * actualFactor;
+    state.scale = nextScale;
+    scheduleViewportUpdate();
+  }
+
+  function focusOnRect(x, y, w, h) {
+    const targetScale = Math.min(2.8, Math.max(1.8, 220 / Math.max(w, h)));
+    const cx = x + w / 2;
+    const cy = y + h / 2;
+    state.scale = targetScale;
+    state.tx = DATA.svg.width / 2 - cx * targetScale;
+    state.ty = DATA.svg.height / 2 - cy * targetScale;
+    scheduleViewportUpdate();
+  }
+
+  function setupViewportInteractions() {
+    let isDragging = false;
+    let startX = 0;
+    let startY = 0;
+    let originTx = 0;
+    let originTy = 0;
+    let moved = false;
+
+    dom.mapViewport.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.16 : 0.86;
+      zoomAtPoint(factor, e.clientX, e.clientY);
+    }, { passive: false });
+
+    dom.mapViewport.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      isDragging = true;
+      moved = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      originTx = state.tx;
+      originTy = state.ty;
+      dom.mapViewport.classList.add('dragging');
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
+
+      const rect = dom.svg.getBoundingClientRect();
+      const ratio = Math.max(DATA.svg.width / rect.width, DATA.svg.height / rect.height);
+      state.tx = originTx + dx * ratio;
+      state.ty = originTy + dy * ratio;
+      scheduleViewportUpdate();
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (!isDragging) return;
+      isDragging = false;
+      dom.mapViewport.classList.remove('dragging');
+    });
+
+    // 이벤트 위임: 부스 셀 클릭 시 상세 정보 팝업 즉시 오픈
+    dom.svg.addEventListener('click', (e) => {
+      if (moved) return;
+      const target = e.target.closest('[data-item-id]');
+      if (target) {
+        selectItem(target.getAttribute('data-item-id'), { focusViewport: false, openPopup: true });
+      }
+    });
+
+    // 키보드 접근성 (Enter / Space로 부스 셀 클릭)
+    dom.svg.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        const target = e.target.closest('[data-item-id]');
+        if (target) {
+          e.preventDefault();
+          selectItem(target.getAttribute('data-item-id'), { focusViewport: false, openPopup: true });
+        }
+      }
+    });
+
+    // 호버 툴팁 (부스번호 + 출품업체명 미리보기)
+    dom.svg.addEventListener('mousemove', (e) => {
+      const target = e.target.closest('[data-item-id]');
+      if (!target || isDragging) {
+        dom.tooltip.classList.remove('visible');
+        return;
+      }
+      const id = target.getAttribute('data-item-id');
+      const item = itemMap.get(id);
+      if (!item) return;
+
+      const label = item.type === 'facility'
+        ? item.nameKo
+        : `${item.id} · ${item.nameKo}${item.nameEn ? ' (' + item.nameEn + ')' : ''}`;
+      dom.tooltip.textContent = label;
+
+      const vpRect = dom.mapViewport.getBoundingClientRect();
+      dom.tooltip.style.left = `${e.clientX - vpRect.left}px`;
+      dom.tooltip.style.top = `${e.clientY - vpRect.top}px`;
+      dom.tooltip.classList.add('visible');
+    });
+
+    dom.svg.addEventListener('mouseleave', () => {
+      dom.tooltip.classList.remove('visible');
+    });
+  }
+
+  // ==========================================
+  // 7. 출품업체명(국/영문) & 부스번호 통합 자동완성 검색
+  // ==========================================
+  function renderSearchDropdown(query) {
+    const q = query.trim().toUpperCase();
+    if (!q) {
+      dom.searchResults.classList.remove('visible');
+      dom.searchResults.innerHTML = '';
+      return;
+    }
+
+    const matches = [];
+    for (const item of itemMap.values()) {
+      if (item.searchBlob.includes(q)) {
+        matches.push(item);
+      }
+    }
+
+    // 정확히 부스번호나 업체명 앞부분이 일치하는 항목 우선 정렬
+    matches.sort((a, b) => {
+      const aExact = a.id.toUpperCase() === q || (a.nameKo && a.nameKo.toUpperCase() === q) ? 0 : 1;
+      const bExact = b.id.toUpperCase() === q || (b.nameKo && b.nameKo.toUpperCase() === q) ? 0 : 1;
+      if (aExact !== bExact) return aExact - bExact;
+      const aStarts = a.id.toUpperCase().startsWith(q) || (a.nameKo && a.nameKo.toUpperCase().startsWith(q)) ? 0 : 1;
+      const bStarts = b.id.toUpperCase().startsWith(q) || (b.nameKo && b.nameKo.toUpperCase().startsWith(q)) ? 0 : 1;
+      return aStarts - bStarts;
+    });
+
+    const topMatches = matches.slice(0, 15);
+    if (topMatches.length === 0) {
+      dom.searchResults.innerHTML = '<li class="search-result-item" style="color:var(--text-muted);cursor:default;">일치하는 출품업체 또는 부스가 없습니다.</li>';
+      dom.searchResults.classList.add('visible');
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    topMatches.forEach((m) => {
+      const cat = getCategoryMeta(m.category);
+      const li = document.createElement('li');
+      li.className = 'search-result-item';
+      li.tabIndex = 0;
+      li.dataset.resultId = m.id;
+      const codeBadge = m.type === 'facility' ? '시설' : m.id;
+      li.innerHTML = `
+        <div class="result-main">
+          <span class="result-name">${escapeHtml(m.nameKo || m.name)}</span>
+          <span class="result-sub">${m.nameEn ? escapeHtml(m.nameEn) + ' · ' : ''}${escapeHtml(cat.name)}</span>
+        </div>
+        <span class="result-code-badge">${escapeHtml(codeBadge)}</span>
+      `;
+      frag.appendChild(li);
+    });
+    dom.searchResults.innerHTML = '';
+    dom.searchResults.appendChild(frag);
+    dom.searchResults.classList.add('visible');
+  }
+
+  // ==========================================
+  // 8. 세미나 시간표 렌더링
+  // ==========================================
+  function renderSeminarTabs() {
+    const frag = document.createDocumentFragment();
+    const tabs = [{ key: 'ALL', label: '전체 일정 (11)' }, ...DATA.seminars.map((d) => ({ key: d.dayKey, label: d.dateLabel }))];
+
+    tabs.forEach((t) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'day-tab' + (state.activeDay === t.key ? ' active' : '');
+      btn.dataset.dayKey = t.key;
+      btn.textContent = t.label;
+      frag.appendChild(btn);
+    });
+
+    dom.dayTabs.innerHTML = '';
+    dom.dayTabs.appendChild(frag);
+  }
+
+  function renderSeminarTable() {
+    const q = state.seminarQuery.trim().toLowerCase();
+    const rowsFrag = document.createDocumentFragment();
+    let totalRendered = 0;
+
+    DATA.seminars.forEach((day) => {
+      if (state.activeDay !== 'ALL' && state.activeDay !== day.dayKey) return;
+
+      const matchedSessions = day.sessions.filter((s) => {
+        if (!q) return true;
+        return s.speaker.toLowerCase().includes(q) || s.topic.toLowerCase().includes(q) || s.tag.toLowerCase().includes(q);
+      });
+
+      matchedSessions.forEach((session, idx) => {
+        totalRendered++;
+        const tr = document.createElement('tr');
+
+        if (idx === 0) {
+          const tdDate = document.createElement('td');
+          tdDate.className = 'td-date';
+          tdDate.rowSpan = matchedSessions.length;
+          tdDate.innerHTML = day.dateLabel.replace(' ', '<br>');
+          tr.appendChild(tdDate);
+        }
+
+        const tdTime = document.createElement('td');
+        tdTime.className = 'td-time';
+        tdTime.textContent = session.time;
+        tr.appendChild(tdTime);
+
+        const tdTopic = document.createElement('td');
+        tdTopic.innerHTML = `
+          <span class="speaker-bracket">[${escapeHtml(session.speaker)}]</span>
+          <span class="topic-highlight">${escapeHtml(session.topic)}</span>
+          <span class="topic-tag">${escapeHtml(session.tag)}</span>
+        `;
+        tr.appendChild(tdTopic);
+
+        rowsFrag.appendChild(tr);
+      });
+    });
+
+    dom.seminarTbody.innerHTML = '';
+    if (totalRendered === 0) {
+      dom.seminarTbody.innerHTML = '<tr><td colspan="3" style="text-align:center;padding:24px;color:var(--text-muted);">검색 조건에 맞는 강연 일정이 없습니다.</td></tr>';
+    } else {
+      dom.seminarTbody.appendChild(rowsFrag);
+    }
+  }
+
+  // ==========================================
+  // 9. UI 및 모달 이벤트 바인딩
+  // ==========================================
+  function bindUIEvents() {
+    const onSearchDebounced = debounce((val) => {
+      state.searchQuery = val;
+      applyFilters();
+      renderSearchDropdown(val);
+    }, 100);
+
+    dom.searchInput.addEventListener('input', (e) => {
+      const val = e.target.value;
+      dom.searchClear.classList.toggle('visible', val.length > 0);
+      onSearchDebounced(val);
+    });
+
+    dom.searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const firstResult = dom.searchResults.querySelector('[data-result-id]');
+        if (firstResult) {
+          selectItem(firstResult.dataset.resultId, { focusViewport: true, openPopup: true });
+          dom.searchResults.classList.remove('visible');
+        }
+      }
+    });
+
+    dom.searchClear.addEventListener('click', () => {
+      dom.searchInput.value = '';
+      dom.searchClear.classList.remove('visible');
+      state.searchQuery = '';
+      dom.searchResults.classList.remove('visible');
+      applyFilters();
+      dom.searchInput.focus();
+    });
+
+    dom.searchResults.addEventListener('click', (e) => {
+      const itemEl = e.target.closest('[data-result-id]');
+      if (!itemEl) return;
+      selectItem(itemEl.dataset.resultId, { focusViewport: true, openPopup: true });
+      dom.searchResults.classList.remove('visible');
+    });
+
+    dom.legendGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-cat-id]');
+      if (!btn) return;
+      const catId = btn.dataset.catId;
+      state.activeCategory = state.activeCategory === catId && catId !== 'all' ? 'all' : catId;
+      applyFilters();
+
+      if (catId === 'seminar') selectItem('FAC-SEMINAR', { focusViewport: true, openPopup: false });
+      else if (catId === 'cafeteria') selectItem('FAC-CAFE', { focusViewport: true, openPopup: false });
+    });
+
+    dom.zoneChips.addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-zone]');
+      if (!chip) return;
+      const z = chip.dataset.zone;
+      state.activeZone = state.activeZone === z && z !== 'ALL' ? 'ALL' : z;
+      applyFilters();
+    });
+
+    dom.bookmarkList.addEventListener('click', (e) => {
+      const tag = e.target.closest('[data-bookmark-id]');
+      if (!tag) return;
+      selectItem(tag.dataset.bookmarkId, { focusViewport: true, openPopup: true });
+    });
+
+    // 모달 팝업 이벤트
+    dom.modalCloseBtn.addEventListener('click', closeBoothModal);
+    dom.modalConfirmCloseBtn.addEventListener('click', closeBoothModal);
+
+    dom.modalBackdrop.addEventListener('click', (e) => {
+      if (e.target === dom.modalBackdrop) {
+        closeBoothModal();
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && dom.modalBackdrop.classList.contains('open')) {
+        closeBoothModal();
+      }
+    });
+
+    dom.modalBookmarkBtn.addEventListener('click', () => {
+      const targetId = dom.modalBookmarkBtn.dataset.targetId;
+      if (targetId) toggleBookmark(targetId);
+    });
+
+    dom.modalLocateBtn.addEventListener('click', () => {
+      if (!state.selectedId) return;
+      const item = itemMap.get(state.selectedId);
+      if (!item) return;
+      closeBoothModal();
+      if (item.id === 'FAC-SEMINAR') {
+        document.getElementById('seminar-section').scrollIntoView({ behavior: 'smooth' });
+      } else {
+        focusOnRect(item.x, item.y, item.w, item.h);
+      }
+    });
+
+    // 모달 내부 연계 부스 점프 클릭 (예: 강원갤러리 L-04, L-06, L-08, P-02)
+    dom.modalBoothLocation.addEventListener('click', (e) => {
+      const jumpBtn = e.target.closest('[data-jump-booth]');
+      if (!jumpBtn) return;
+      selectItem(jumpBtn.dataset.jumpBooth, { focusViewport: true, openPopup: true });
+    });
+
+    // 모달 내 소개문구 커스텀 편집/초기화 기능
+    dom.modalMemoToggle.addEventListener('click', () => {
+      dom.modalEditBox.classList.toggle('visible');
+      if (dom.modalEditBox.classList.contains('visible')) {
+        dom.modalIntroTextarea.focus();
+      }
+    });
+
+    dom.btnSaveIntro.addEventListener('click', () => {
+      if (!state.selectedId) return;
+      const val = dom.modalIntroTextarea.value.trim();
+      if (val) {
+        state.customIntros[state.selectedId] = val;
+      } else {
+        delete state.customIntros[state.selectedId];
+      }
+      saveCustomIntros();
+      const item = itemMap.get(state.selectedId);
+      dom.modalBoothIntro.textContent = getEffectiveIntro(item);
+      dom.modalEditBox.classList.remove('visible');
+      renderSidebarDetailCard(item);
+    });
+
+    dom.btnResetIntro.addEventListener('click', () => {
+      if (!state.selectedId) return;
+      delete state.customIntros[state.selectedId];
+      saveCustomIntros();
+      const item = itemMap.get(state.selectedId);
+      const orig = getEffectiveIntro(item);
+      dom.modalIntroTextarea.value = orig;
+      dom.modalBoothIntro.textContent = orig;
+      dom.modalEditBox.classList.remove('visible');
+      renderSidebarDetailCard(item);
+    });
+
+    // 뷰포트 툴바 버튼
+    document.getElementById('btn-zoom-in').addEventListener('click', () => {
+      const r = dom.svg.getBoundingClientRect();
+      zoomAtPoint(1.25, r.left + r.width / 2, r.top + r.height / 2);
+    });
+    document.getElementById('btn-zoom-out').addEventListener('click', () => {
+      const r = dom.svg.getBoundingClientRect();
+      zoomAtPoint(0.8, r.left + r.width / 2, r.top + r.height / 2);
+    });
+    document.getElementById('btn-zoom-reset').addEventListener('click', () => {
+      state.activeCategory = 'all';
+      state.activeZone = 'ALL';
+      state.searchQuery = '';
+      dom.searchInput.value = '';
+      dom.searchClear.classList.remove('visible');
+      dom.focusLayer.innerHTML = '';
+      applyFilters();
+      resetViewport();
+    });
+    document.getElementById('btn-toggle-labels').addEventListener('click', (e) => {
+      state.showLabels = !state.showLabels;
+      dom.svg.classList.toggle('labels-hidden', !state.showLabels);
+      e.currentTarget.textContent = state.showLabels ? '부스번호 숨김' : '부스번호 표시';
+    });
+    document.getElementById('btn-print').addEventListener('click', () => window.print());
+
+    // 세미나 섹션 컨트롤
+    dom.dayTabs.addEventListener('click', (e) => {
+      const tab = e.target.closest('[data-day-key]');
+      if (!tab) return;
+      state.activeDay = tab.dataset.dayKey;
+      dom.dayTabs.querySelectorAll('.day-tab').forEach((b) => {
+        b.classList.toggle('active', b.dataset.dayKey === state.activeDay);
+      });
+      renderSeminarTable();
+    });
+
+    dom.seminarSearch.addEventListener('input', debounce((e) => {
+      state.seminarQuery = e.target.value;
+      renderSeminarTable();
+    }, 120));
+
+    document.getElementById('btn-locate-seminar').addEventListener('click', () => {
+      document.getElementById('map-section').scrollIntoView({ behavior: 'smooth' });
+      selectItem('FAC-SEMINAR', { focusViewport: true, openPopup: true });
+    });
+  }
+
+  function init() {
+    dom.svg = document.getElementById('floorplan-svg');
+    dom.mapViewport = document.getElementById('map-viewport');
+    dom.tooltip = document.getElementById('map-tooltip');
+    dom.zoomReadout = document.getElementById('zoom-readout');
+    dom.visibleCount = document.getElementById('visible-count');
+    dom.searchInput = document.getElementById('booth-search');
+    dom.searchClear = document.getElementById('search-clear');
+    dom.searchResults = document.getElementById('search-results');
+    dom.legendGrid = document.getElementById('legend-grid');
+    dom.zoneChips = document.getElementById('zone-chips');
+    dom.detailContainer = document.getElementById('detail-card');
+    dom.bookmarkList = document.getElementById('bookmark-list');
+    dom.dayTabs = document.getElementById('day-tabs');
+    dom.seminarTbody = document.getElementById('seminar-tbody');
+    dom.seminarSearch = document.getElementById('seminar-search');
+
+    // 모달 DOM 캐싱
+    dom.modalBackdrop = document.getElementById('booth-modal-backdrop');
+    dom.modalCategoryPill = document.getElementById('modal-category-pill');
+    dom.modalCloseBtn = document.getElementById('modal-close-btn');
+    dom.modalConfirmCloseBtn = document.getElementById('modal-confirm-close-btn');
+    dom.modalBoothName = document.getElementById('modal-booth-name');
+    dom.modalBoothLocation = document.getElementById('modal-booth-location');
+    dom.modalBoothIntro = document.getElementById('modal-booth-intro');
+    dom.modalBookmarkBtn = document.getElementById('modal-bookmark-btn');
+    dom.modalLocateBtn = document.getElementById('modal-locate-btn');
+    dom.modalMemoToggle = document.getElementById('modal-memo-toggle');
+    dom.modalEditBox = document.getElementById('modal-edit-box');
+    dom.modalIntroTextarea = document.getElementById('modal-intro-textarea');
+    dom.btnSaveIntro = document.getElementById('btn-save-intro');
+    dom.btnResetIntro = document.getElementById('btn-reset-intro');
+
+    renderFloorPlan();
+    renderControls();
+    renderBookmarkTags();
+    renderSeminarTabs();
+    renderSeminarTable();
+    setupViewportInteractions();
+    bindUIEvents();
+    applyFilters();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
