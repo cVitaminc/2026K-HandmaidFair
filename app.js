@@ -27,6 +27,7 @@
     activeDay: 'ALL',
     seminarQuery: '',
     isHeaderExpanded: false,
+    isRightPanelExpanded: true,
     isSubcatExpanded: true,
     // 뷰포트 변환 상태
     scale: 1,
@@ -1060,9 +1061,24 @@
   // ==========================================
   // 11. UI 및 팝업 이벤트 바인딩
   // ==========================================
+  function toggleRightDrawer() {
+    state.isRightPanelExpanded = !state.isRightPanelExpanded;
+    const expanded = state.isRightPanelExpanded;
+    dom.rightDrawerPanel.classList.toggle('collapsed', !expanded);
+    dom.mapWorkspace.classList.toggle('right-collapsed', !expanded);
+    if (dom.rightDrawerBody) {
+      dom.rightDrawerBody.setAttribute('aria-hidden', String(!expanded));
+    }
+    dom.btnToggleRightPanel.setAttribute('aria-expanded', String(expanded));
+    dom.rightPanelToggleLabel.textContent = expanded ? '필터 접기' : '필터 열기';
+  }
+
   function bindUIEvents() {
     // 헤더 '상세 정보 보기' 폴딩 버튼
     dom.btnFoldInfo.addEventListener('click', toggleHeaderDetail);
+
+    // 우측 고정 패널 전체 접기/열기 버튼 ('필터 접기' / '필터 열기')
+    dom.btnToggleRightPanel.addEventListener('click', toggleRightDrawer);
 
     // 검색창 외부 클릭 시 자동완성 드롭다운 닫기
     document.addEventListener('click', (e) => {
@@ -1281,7 +1297,6 @@
       applyFilters();
       resetViewport();
     });
-    document.getElementById('btn-print').addEventListener('click', () => window.print());
   }
 
   function init() {
@@ -1290,6 +1305,13 @@
     dom.foldBtnLabel = document.getElementById('fold-btn-label');
     dom.headerDetailPanel = document.getElementById('header-detail-panel');
     dom.btnOpenSeminarModal = document.getElementById('btn-open-seminar-modal');
+
+    // 우측 고정 패널 DOM
+    dom.mapWorkspace = document.getElementById('map-section');
+    dom.rightDrawerPanel = document.getElementById('right-drawer-panel');
+    dom.rightDrawerBody = document.getElementById('right-drawer-body');
+    dom.btnToggleRightPanel = document.getElementById('btn-toggle-right-panel');
+    dom.rightPanelToggleLabel = document.getElementById('right-panel-toggle-label');
 
     // 배치도 및 사이드바 DOM
     dom.svg = document.getElementById('floorplan-svg');
