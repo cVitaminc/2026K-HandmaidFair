@@ -448,9 +448,26 @@ textarea {
 }
 
 .right-drawer-panel.collapsed {
-  width: auto;
-  padding: 12px 14px;
+  width: 54px;
+  min-width: 54px;
+  padding: 12px 8px;
   gap: 0;
+  align-items: center;
+  overflow: hidden;
+}
+
+.right-drawer-panel.collapsed .drawer-top-header {
+  width: 100%;
+  justify-content: center;
+}
+
+.right-drawer-panel.collapsed .drawer-collapse-btn {
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 6px;
+  font-size: 0.72rem;
+  line-height: 1.25;
+  text-align: center;
 }
 
 .right-drawer-body[hidden] {

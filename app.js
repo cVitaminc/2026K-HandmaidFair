@@ -1063,10 +1063,15 @@
   // ==========================================
   function toggleRightDrawer() {
     state.isRightPanelExpanded = !state.isRightPanelExpanded;
-    dom.rightDrawerPanel.classList.toggle('collapsed', !state.isRightPanelExpanded);
-    dom.mapWorkspace.classList.toggle('right-collapsed', !state.isRightPanelExpanded);
-    dom.btnToggleRightPanel.setAttribute('aria-expanded', String(state.isRightPanelExpanded));
-    dom.rightPanelToggleLabel.textContent = state.isRightPanelExpanded ? '패널 접기' : '필터 열기';
+    const expanded = state.isRightPanelExpanded;
+    dom.rightDrawerPanel.classList.toggle('collapsed', !expanded);
+    dom.mapWorkspace.classList.toggle('right-collapsed', !expanded);
+    if (dom.rightDrawerBody) {
+      if (expanded) dom.rightDrawerBody.removeAttribute('hidden');
+      else dom.rightDrawerBody.setAttribute('hidden', '');
+    }
+    dom.btnToggleRightPanel.setAttribute('aria-expanded', String(expanded));
+    dom.rightPanelToggleLabel.textContent = expanded ? '필터 접기' : '필터 펼치기';
   }
 
   function bindUIEvents() {
@@ -1075,24 +1080,6 @@
 
     // 우측 고정 패널 전체 접기/열기 버튼
     dom.btnToggleRightPanel.addEventListener('click', toggleRightDrawer);
-
-    // 우측 패널 내 개별 섹션(분류 / 구역 필터 / 관심 부스) 접기/열기 토글
-    dom.rightDrawerPanel.addEventListener('click', (e) => {
-      const secHeader = e.target.closest('.section-toggle-header');
-      if (!secHeader) return;
-      const targetId = secHeader.getAttribute('data-section-target');
-      const targetBody = targetId ? document.getElementById(targetId) : null;
-      if (!targetBody) return;
-
-      const isExpanded = secHeader.getAttribute('aria-expanded') === 'true';
-      const nextExpanded = !isExpanded;
-      secHeader.setAttribute('aria-expanded', String(nextExpanded));
-      if (nextExpanded) {
-        targetBody.removeAttribute('hidden');
-      } else {
-        targetBody.setAttribute('hidden', '');
-      }
-    });
 
     // 검색창 외부 클릭 시 자동완성 드롭다운 닫기
     document.addEventListener('click', (e) => {
@@ -1324,6 +1311,7 @@
     // 우측 고정 패널 DOM
     dom.mapWorkspace = document.getElementById('map-section');
     dom.rightDrawerPanel = document.getElementById('right-drawer-panel');
+    dom.rightDrawerBody = document.getElementById('right-drawer-body');
     dom.btnToggleRightPanel = document.getElementById('btn-toggle-right-panel');
     dom.rightPanelToggleLabel = document.getElementById('right-panel-toggle-label');
 

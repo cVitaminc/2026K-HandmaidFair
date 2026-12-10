@@ -125,61 +125,28 @@
             aria-expanded="true"
             aria-controls="right-drawer-body"
           >
-            <span id="right-panel-toggle-label">패널 접기</span>
+            <span id="right-panel-toggle-label">필터 접기</span>
             <span class="drawer-chevron" aria-hidden="true">▸</span>
           </button>
         </div>
 
         <div id="right-drawer-body" class="right-drawer-body">
-          <!-- 1. 분류 (접기 기능) -->
+          <!-- 1. 분류 -->
           <div class="panel-section">
-            <button
-              type="button"
-              class="section-toggle-header"
-              data-section-target="section-category-body"
-              aria-expanded="true"
-              aria-controls="section-category-body"
-            >
-              <span class="section-heading">분류</span>
-              <span class="section-arrow" aria-hidden="true">▾</span>
-            </button>
-            <div id="section-category-body" class="section-collapsible-body">
-              <div id="legend-grid" class="legend-grid" role="group" aria-label="분류 필터"></div>
-            </div>
+            <h2 class="section-heading">분류</h2>
+            <div id="legend-grid" class="legend-grid" role="group" aria-label="분류 필터"></div>
           </div>
 
-          <!-- 2. 구역 필터 (접기 기능) -->
+          <!-- 2. 구역 필터 -->
           <div class="panel-section">
-            <button
-              type="button"
-              class="section-toggle-header"
-              data-section-target="section-zone-body"
-              aria-expanded="true"
-              aria-controls="section-zone-body"
-            >
-              <span class="section-heading">구역 필터</span>
-              <span class="section-arrow" aria-hidden="true">▾</span>
-            </button>
-            <div id="section-zone-body" class="section-collapsible-body">
-              <div id="zone-chips" class="zone-chips" role="group" aria-label="구역별 필터"></div>
-            </div>
+            <h2 class="section-heading">구역 필터</h2>
+            <div id="zone-chips" class="zone-chips" role="group" aria-label="구역별 필터"></div>
           </div>
 
-          <!-- 3. 관심 부스 (접기 기능) -->
+          <!-- 3. 관심 부스 -->
           <div class="panel-section">
-            <button
-              type="button"
-              class="section-toggle-header"
-              data-section-target="section-bookmark-body"
-              aria-expanded="true"
-              aria-controls="section-bookmark-body"
-            >
-              <span class="section-heading">★ 관심 부스</span>
-              <span class="section-arrow" aria-hidden="true">▾</span>
-            </button>
-            <div id="section-bookmark-body" class="section-collapsible-body">
-              <div id="bookmark-list" class="bookmark-list"></div>
-            </div>
+            <h2 class="section-heading">★ 관심 부스</h2>
+            <div id="bookmark-list" class="bookmark-list"></div>
           </div>
         </div>
       </aside>
