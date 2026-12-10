@@ -429,6 +429,41 @@ textarea {
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* 메뉴 영역 좌측 상단 고정 핸들 (메뉴가 사라져도 화면 좌측 상단 위치에 항상 표시) */
+.left-menu-persistent-handle {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 980;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  font-weight: 800;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.14s ease;
+}
+
+.left-menu-persistent-handle:hover {
+  border-color: var(--brand-crimson);
+  color: var(--brand-crimson);
+  background: var(--brand-crimson-soft);
+  transform: translateY(-1px);
+}
+
+.left-menu-persistent-handle.is-off {
+  background: var(--brand-crimson);
+  border-color: var(--brand-crimson);
+  color: #ffffff;
+}
+
 /* 패널 좌측 상단에 붙는 접기/열기 핸들 버튼 */
 .panel-left-handle {
   position: relative;
@@ -466,7 +501,8 @@ textarea {
   color: var(--text-muted);
 }
 
-.panel-left-handle.is-off .handle-grip {
+.panel-left-handle.is-off .handle-grip,
+.left-menu-persistent-handle.is-off .handle-grip {
   color: rgba(255, 255, 255, 0.85);
 }
 
@@ -487,18 +523,8 @@ textarea {
   z-index: 120;
 }
 
-/* 패널이 꺼졌을 때 본문만 접고 좌측 상단 핸들은 유지해 언제든 다시 열 수 있도록 함 */
+/* 메뉴 닫기 시 패널이 사라져도 좌측 상단 핸들은 유지 */
 .right-drawer-panel.menu-hidden {
-  max-height: none;
-  overflow: visible;
-  padding: 8px;
-  gap: 0;
-  width: auto;
-  justify-self: end;
-}
-
-.right-drawer-panel.menu-hidden .drawer-top-header,
-.right-drawer-panel.menu-hidden .right-drawer-body {
   display: none;
 }
 
@@ -973,6 +999,13 @@ textarea {
   text-anchor: middle;
   dominant-baseline: central;
   pointer-events: none;
+}
+
+.booth-fav-star {
+  fill: #f5b800;
+  stroke: #8a6500;
+  stroke-width: 0.45;
+  font-weight: 800;
 }
 
 @keyframes pulseRing {
@@ -1463,7 +1496,13 @@ textarea {
     grid-template-columns: 1fr;
   }
 
-  /* 모바일에서 우측 패널을 float 메뉴로 화면 우측에 출력 */
+  /* 모바일에서 우측 패널을 float 메뉴로 출력하며 좌측 상단 핸들은 항상 표시 */
+  .left-menu-persistent-handle {
+    top: 84px;
+    left: 10px;
+    z-index: 985;
+  }
+
   .right-drawer-panel {
     float: right;
     position: fixed;
@@ -1488,21 +1527,6 @@ textarea {
     border-color: var(--brand-crimson);
     background: var(--brand-crimson-soft);
     color: var(--brand-crimson);
-  }
-
-  /* 모바일에서 패널 접기(우측 메뉴 끄기) 시 좌측 상단 핸들만 우측 플로팅 위치에 남김 */
-  .right-drawer-panel.menu-hidden {
-    float: right;
-    position: fixed;
-    top: 84px;
-    right: 10px;
-    bottom: auto;
-    width: auto;
-    max-height: none;
-    overflow: visible;
-    padding: 6px;
-    border-radius: var(--radius-md);
-    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.22);
   }
 
   .map-stage-card {
@@ -1555,6 +1579,7 @@ textarea {
   .btn-fold-toggle,
   .header-actions,
   .header-search-wrap,
+  .left-menu-persistent-handle,
   .right-drawer-panel,
   .map-toolbar,
   .modal-backdrop {

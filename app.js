@@ -287,13 +287,24 @@
 
       const minDim = Math.min(booth.w, booth.h);
       const fontSize = minDim > 45 ? 10.5 : minDim > 28 ? 7.6 : 6.4;
+      const isFav = state.bookmarks.has(booth.id);
       const label = createSvgEl('text', {
         x: booth.x + booth.w / 2,
         y: booth.y + booth.h / 2,
         class: 'booth-label',
         'font-size': fontSize
       });
-      label.textContent = booth.id;
+      const starSpan = createSvgEl('tspan', {
+        class: 'booth-fav-star',
+        display: isFav ? 'inline' : 'none'
+      });
+      starSpan.textContent = '★ ';
+      const codeSpan = createSvgEl('tspan', {
+        class: 'booth-code-text'
+      });
+      codeSpan.textContent = booth.id;
+      label.appendChild(starSpan);
+      label.appendChild(codeSpan);
       g.appendChild(label);
       boothsLayer.appendChild(g);
     });
@@ -677,6 +688,10 @@
     const node = dom.svg.querySelector(`[data-item-id="${id}"]`);
     if (node) {
       node.classList.toggle('bookmarked', isBookmarked);
+      const starSpan = node.querySelector('.booth-fav-star');
+      if (starSpan) {
+        starSpan.setAttribute('display', isBookmarked ? 'inline' : 'none');
+      }
     }
     const favCountEl = document.getElementById('fav-legend-count');
     if (favCountEl) favCountEl.textContent = String(state.bookmarks.size);
@@ -1162,8 +1177,10 @@
   // ==========================================
   function syncRightMenuUI() {
     const isOn = state.isRightMenuVisible;
+    const labelText = isOn ? '메뉴 닫기' : '메뉴 열기';
     if (dom.rightDrawerPanel) {
       dom.rightDrawerPanel.classList.toggle('menu-hidden', !isOn);
+      dom.rightDrawerPanel.setAttribute('aria-hidden', String(!isOn));
     }
     if (dom.mapWorkspace) {
       dom.mapWorkspace.classList.toggle('right-menu-off', !isOn);
@@ -1173,7 +1190,14 @@
       dom.btnToggleRightMenu.classList.toggle('is-off', !isOn);
     }
     if (dom.rightMenuToggleLabel) {
-      dom.rightMenuToggleLabel.textContent = isOn ? '우측 메뉴 끄기' : '우측 메뉴 켜기';
+      dom.rightMenuToggleLabel.textContent = labelText;
+    }
+    if (dom.btnFloatingLeftHandle) {
+      dom.btnFloatingLeftHandle.setAttribute('aria-expanded', String(isOn));
+      dom.btnFloatingLeftHandle.classList.toggle('is-off', !isOn);
+    }
+    if (dom.floatingLeftHandleLabel) {
+      dom.floatingLeftHandleLabel.textContent = labelText;
     }
   }
 
@@ -1186,9 +1210,12 @@
     // 헤더 '상세 정보 보기' 폴딩 버튼
     dom.btnFoldInfo.addEventListener('click', toggleHeaderDetail);
 
-    // 우측 메뉴 전체 끄기/켜기 버튼
+    // 좌측 상단 핸들 버튼(메뉴 열기/닫기)
     if (dom.btnToggleRightMenu) {
       dom.btnToggleRightMenu.addEventListener('click', toggleRightMenu);
+    }
+    if (dom.btnFloatingLeftHandle) {
+      dom.btnFloatingLeftHandle.addEventListener('click', toggleRightMenu);
     }
 
     // 검색창 외부 클릭 시 자동완성 드롭다운 닫기
@@ -1417,11 +1444,13 @@
     dom.headerDetailPanel = document.getElementById('header-detail-panel');
     dom.btnOpenSeminarModal = document.getElementById('btn-open-seminar-modal');
 
-    // 우측 메뉴 전체 끄기/켜기 DOM
+    // 메뉴 열기/닫기 핸들 DOM
     dom.mapWorkspace = document.getElementById('map-section');
     dom.rightDrawerPanel = document.getElementById('right-drawer-panel');
     dom.btnToggleRightMenu = document.getElementById('btn-toggle-right-menu');
     dom.rightMenuToggleLabel = document.getElementById('right-menu-toggle-label');
+    dom.btnFloatingLeftHandle = document.getElementById('btn-floating-left-handle');
+    dom.floatingLeftHandleLabel = document.getElementById('floating-left-handle-label');
 
     // 배치도 및 사이드바 DOM
     dom.svg = document.getElementById('floorplan-svg');
