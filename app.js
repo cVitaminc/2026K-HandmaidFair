@@ -72,6 +72,26 @@
     searchBlob: 'FAC-SEMINAR 세미나장 SEMINAR 강연장'
   });
 
+  // 구역(Zone)별 바운딩 박스 사전 계산 (구역 필터 클릭 시 즉시 화면 이동용)
+  const zoneBoundsMap = new Map();
+  DATA.zones.forEach((z) => {
+    const zBooths = DATA.booths.filter((b) => b.zone === z);
+    if (!zBooths.length) return;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    zBooths.forEach((b) => {
+      if (b.x < minX) minX = b.x;
+      if (b.y < minY) minY = b.y;
+      if (b.x + b.w > maxX) maxX = b.x + b.w;
+      if (b.y + b.h > maxY) maxY = b.y + b.h;
+    });
+    zoneBoundsMap.set(z, {
+      x: minX,
+      y: minY,
+      w: maxX - minX,
+      h: maxY - minY
+    });
+  });
+
   const dom = {};
   let lastBoothTrigger = null;
   let lastSeminarTrigger = null;
@@ -661,6 +681,14 @@
   // 8. GPU 가속 SVG 뷰포트 줌 & 팬
   // ==========================================
   let rafPending = false;
+  let viewportAnimId = null;
+
+  function cancelViewportAnim() {
+    if (viewportAnimId !== null) {
+      cancelAnimationFrame(viewportAnimId);
+      viewportAnimId = null;
+    }
+  }
 
   function scheduleViewportUpdate() {
     if (rafPending) return;
@@ -675,11 +703,49 @@
     });
   }
 
-  function resetViewport() {
-    state.scale = 1;
-    state.tx = 0;
-    state.ty = 0;
-    scheduleViewportUpdate();
+  function animateViewportTo(targetScale, targetTx, targetTy, duration = 340) {
+    cancelViewportAnim();
+    const startScale = state.scale;
+    const startTx = state.tx;
+    const startTy = state.ty;
+    const startTime = performance.now();
+
+    function step(now) {
+      const elapsed = now - startTime;
+      const t = Math.min(1, elapsed / duration);
+      // easeOutCubic
+      const ease = 1 - Math.pow(1 - t, 3);
+
+      state.scale = startScale + (targetScale - startScale) * ease;
+      state.tx = startTx + (targetTx - startTx) * ease;
+      state.ty = startTy + (targetTy - startTy) * ease;
+
+      dom.viewportLayer.setAttribute(
+        'transform',
+        `translate(${state.tx.toFixed(2)}, ${state.ty.toFixed(2)}) scale(${state.scale.toFixed(4)})`
+      );
+      dom.zoomReadout.textContent = `${Math.round(state.scale * 100)}%`;
+
+      if (t < 1) {
+        viewportAnimId = requestAnimationFrame(step);
+      } else {
+        viewportAnimId = null;
+      }
+    }
+
+    viewportAnimId = requestAnimationFrame(step);
+  }
+
+  function resetViewport(animate = false) {
+    if (animate) {
+      animateViewportTo(1, 0, 0);
+    } else {
+      cancelViewportAnim();
+      state.scale = 1;
+      state.tx = 0;
+      state.ty = 0;
+      scheduleViewportUpdate();
+    }
   }
 
   function zoomAtPoint(factor, clientX, clientY) {
@@ -707,10 +773,38 @@
     const targetScale = Math.min(2.8, Math.max(1.8, 220 / Math.max(w, h)));
     const cx = x + w / 2;
     const cy = y + h / 2;
-    state.scale = targetScale;
-    state.tx = DATA.svg.width / 2 - cx * targetScale;
-    state.ty = DATA.svg.height / 2 - cy * targetScale;
-    scheduleViewportUpdate();
+    const targetTx = DATA.svg.width / 2 - cx * targetScale;
+    const targetTy = DATA.svg.height / 2 - cy * targetScale;
+    animateViewportTo(targetScale, targetTx, targetTy);
+  }
+
+  function focusOnZone(zone) {
+    if (!zone || zone === 'ALL') {
+      resetViewport(true);
+      return;
+    }
+    const bounds = zoneBoundsMap.get(zone);
+    if (!bounds) return;
+
+    const padX = 70;
+    const padY = 48;
+    const fitScaleX = DATA.svg.width / (bounds.w + padX * 2);
+    const fitScaleY = DATA.svg.height / (bounds.h + padY * 2);
+    const fitScale = Math.min(fitScaleX, fitScaleY);
+
+    // 단일 세로열 구역(B~L)은 가독성을 위해 적정 확대 배율(최소 1.45x ~ 최대 2.4x) 적용,
+    // 전시장 외곽 전체에 걸친 구역(A, P)은 구역 전체가 한눈에 들어오면서 중심으로 이동하도록 조정
+    const isWideZone = bounds.w > 300;
+    const targetScale = isWideZone
+      ? Math.min(1.6, Math.max(1.12, fitScale))
+      : Math.min(2.4, Math.max(1.48, fitScale));
+
+    const cx = bounds.x + bounds.w / 2;
+    const cy = bounds.y + bounds.h / 2;
+    const targetTx = DATA.svg.width / 2 - cx * targetScale;
+    const targetTy = DATA.svg.height / 2 - cy * targetScale;
+
+    animateViewportTo(targetScale, targetTx, targetTy, 360);
   }
 
   function setupViewportInteractions() {
@@ -723,12 +817,14 @@
 
     dom.mapViewport.addEventListener('wheel', (e) => {
       e.preventDefault();
+      cancelViewportAnim();
       const factor = e.deltaY < 0 ? 1.16 : 0.86;
       zoomAtPoint(factor, e.clientX, e.clientY);
     }, { passive: false });
 
     dom.mapViewport.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
+      cancelViewportAnim();
       isDragging = true;
       moved = false;
       startX = e.clientX;
@@ -993,6 +1089,13 @@
       const z = chip.dataset.zone;
       state.activeZone = state.activeZone === z && z !== 'ALL' ? 'ALL' : z;
       applyFilters();
+      focusOnZone(state.activeZone);
+
+      // 모바일·태블릿 등 단일 컬럼 레이아웃에서는 배치도 화면이 보이도록 부드럽게 스크롤
+      const vpRect = dom.mapViewport.getBoundingClientRect();
+      if (vpRect.top < 0 || vpRect.bottom > window.innerHeight) {
+        dom.mapViewport.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
     });
 
     dom.bookmarkList.addEventListener('click', (e) => {
