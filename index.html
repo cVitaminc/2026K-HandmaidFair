@@ -13,68 +13,32 @@
 <body>
   <a href="#map-section" class="skip-link">배치도 본문 바로가기</a>
 
-  <!-- 상단 행사 정보 헤더 (제목 + '상세 정보 보기' 폴딩 구조) -->
+  <!-- 상단 행사 정보 헤더 + 부스 검색 창 -->
   <header class="site-header">
     <div class="header-inner">
-      <div class="brand-block">
-        <h1 class="site-title">K-핸드메이드페어 2026 부스 배치도</h1>
+      <div class="header-top-bar">
+        <div class="brand-block">
+          <h1 class="site-title">K-핸드메이드페어 2026 부스 배치도</h1>
 
-        <!-- 제목 아래 '상세 정보 보기' 폴딩 버튼 -->
-        <button
-          type="button"
-          id="btn-fold-info"
-          class="btn-fold-toggle"
-          aria-expanded="false"
-          aria-controls="header-detail-panel"
-        >
-          <span id="fold-btn-label">상세 정보 보기</span>
-          <span class="fold-chevron" aria-hidden="true">▾</span>
-        </button>
-
-        <!-- 폴딩 상세 영역: 일자, 장소, 홈페이지 링크, 세미나 시간표 팝업 버튼 -->
-        <div id="header-detail-panel" class="header-detail-panel" hidden>
-          <div class="header-detail-inner">
-            <ul class="event-meta-list" aria-label="행사 기본 정보">
-              <li><strong>일자:</strong> 2026. 12. 17(목) - 20(일)</li>
-              <li><strong>장소:</strong> 서울 코엑스 1층 B홀 (COEX HALL B)</li>
-              <li class="meta-note">※ 관람 시간 : 오전 11시 ~ 오후 6시 (*입장 마감 : 오후 5시 30분)</li>
-            </ul>
-
-            <nav class="header-actions" aria-label="주요 바로가기">
-              <a
-                href="https://www.k-handmade.com/"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn-action btn-white"
-              >
-                K-핸드메이드페어 홈페이지 바로가기 ↗
-              </a>
-              <button
-                type="button"
-                id="btn-open-seminar-modal"
-                class="btn-action btn-outline-white"
-                aria-haspopup="dialog"
-                aria-controls="seminar-modal-backdrop"
-              >
-                세미나 시간표 보기
-              </button>
-            </nav>
-          </div>
+          <!-- 제목 아래 '상세 정보 보기' 폴딩 버튼 -->
+          <button
+            type="button"
+            id="btn-fold-info"
+            class="btn-fold-toggle"
+            aria-expanded="false"
+            aria-controls="header-detail-panel"
+          >
+            <span id="fold-btn-label">상세 정보 보기</span>
+            <span class="fold-chevron" aria-hidden="true">▾</span>
+          </button>
         </div>
-      </div>
-    </div>
-  </header>
 
-  <!-- 메인 콘텐츠 (본문에는 배치도 워크스페이스만 집중 배치) -->
-  <main class="main-container">
-    <section id="map-section" class="map-workspace" aria-label="인터랙티브 부스 배치도">
-      <!-- 좌측 검색 및 필터 패널 -->
-      <aside class="control-panel">
-        <div class="panel-section">
-          <h2 class="section-heading">
-            <span>출품업체 · 부스 번호 검색</span>
+        <!-- 헤더 우측 부스·출품업체 검색 창 -->
+        <div class="header-search-wrap" role="search" aria-label="출품업체 및 부스 번호 검색">
+          <div class="header-search-meta">
+            <span class="header-search-label">부스 검색</span>
             <span id="visible-count" class="count-pill">전체 표시</span>
-          </h2>
+          </div>
           <div class="search-box">
             <span class="search-icon" aria-hidden="true">⌕</span>
             <input
@@ -89,24 +53,45 @@
           </div>
           <ul id="search-results" class="search-results" role="listbox" aria-label="검색 결과"></ul>
         </div>
+      </div>
 
-        <div class="panel-section">
-          <h2 class="section-heading">분류</h2>
-          <div id="legend-grid" class="legend-grid" role="group" aria-label="분류 필터"></div>
+      <!-- 폴딩 상세 영역: 일자, 장소, 홈페이지 링크, 세미나 시간표 팝업 버튼 -->
+      <div id="header-detail-panel" class="header-detail-panel" hidden>
+        <div class="header-detail-inner">
+          <ul class="event-meta-list" aria-label="행사 기본 정보">
+            <li><strong>일자:</strong> 2026. 12. 17(목) - 20(일)</li>
+            <li><strong>장소:</strong> 서울 코엑스 1층 B홀 (COEX HALL B)</li>
+            <li class="meta-note">※ 관람 시간 : 오전 11시 ~ 오후 6시 (*입장 마감 : 오후 5시 30분)</li>
+          </ul>
+
+          <nav class="header-actions" aria-label="주요 바로가기">
+            <a
+              href="https://www.k-handmade.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-action btn-white"
+            >
+              K-핸드메이드페어 홈페이지 바로가기 ↗
+            </a>
+            <button
+              type="button"
+              id="btn-open-seminar-modal"
+              class="btn-action btn-outline-white"
+              aria-haspopup="dialog"
+              aria-controls="seminar-modal-backdrop"
+            >
+              세미나 시간표 보기
+            </button>
+          </nav>
         </div>
+      </div>
+    </div>
+  </header>
 
-        <div class="panel-section">
-          <h2 class="section-heading">구역(Zone) 필터</h2>
-          <div id="zone-chips" class="zone-chips" role="group" aria-label="구역별 필터"></div>
-        </div>
-
-        <div class="panel-section">
-          <h2 class="section-heading">★ 나의 관심 부스</h2>
-          <div id="bookmark-list" class="bookmark-list"></div>
-        </div>
-      </aside>
-
-      <!-- 우측 벡터 플로어플랜 뷰어 -->
+  <!-- 메인 콘텐츠: 좌측 배치도 뷰어 + 우측 접기형 고정 패널(분류, 구역 필터, 관심 부스) -->
+  <main class="main-container">
+    <section id="map-section" class="map-workspace" aria-label="인터랙티브 부스 배치도">
+      <!-- 좌측/메인 벡터 플로어플랜 뷰어 -->
       <div class="map-stage-card">
         <div class="map-toolbar">
           <span class="toolbar-status">부스 클릭시 상세 팝업</span>
@@ -128,6 +113,76 @@
           <span>■ 검정 사각형/빨간 표식: 전시장 기둥 및 소화전 위치 · 하단 파랑/분홍 아이콘: 남/여 화장실</span>
         </div>
       </div>
+
+      <!-- 우측 고정 접기형 패널: 분류 / 구역 필터 / 관심 부스 -->
+      <aside id="right-drawer-panel" class="right-drawer-panel" aria-label="분류, 구역 필터 및 관심 부스">
+        <div class="drawer-top-header">
+          <span class="drawer-main-title">필터 및 관심 부스</span>
+          <button
+            type="button"
+            id="btn-toggle-right-panel"
+            class="drawer-collapse-btn"
+            aria-expanded="true"
+            aria-controls="right-drawer-body"
+          >
+            <span id="right-panel-toggle-label">패널 접기</span>
+            <span class="drawer-chevron" aria-hidden="true">▸</span>
+          </button>
+        </div>
+
+        <div id="right-drawer-body" class="right-drawer-body">
+          <!-- 1. 분류 (접기 기능) -->
+          <div class="panel-section">
+            <button
+              type="button"
+              class="section-toggle-header"
+              data-section-target="section-category-body"
+              aria-expanded="true"
+              aria-controls="section-category-body"
+            >
+              <span class="section-heading">분류</span>
+              <span class="section-arrow" aria-hidden="true">▾</span>
+            </button>
+            <div id="section-category-body" class="section-collapsible-body">
+              <div id="legend-grid" class="legend-grid" role="group" aria-label="분류 필터"></div>
+            </div>
+          </div>
+
+          <!-- 2. 구역 필터 (접기 기능) -->
+          <div class="panel-section">
+            <button
+              type="button"
+              class="section-toggle-header"
+              data-section-target="section-zone-body"
+              aria-expanded="true"
+              aria-controls="section-zone-body"
+            >
+              <span class="section-heading">구역 필터</span>
+              <span class="section-arrow" aria-hidden="true">▾</span>
+            </button>
+            <div id="section-zone-body" class="section-collapsible-body">
+              <div id="zone-chips" class="zone-chips" role="group" aria-label="구역별 필터"></div>
+            </div>
+          </div>
+
+          <!-- 3. 관심 부스 (접기 기능) -->
+          <div class="panel-section">
+            <button
+              type="button"
+              class="section-toggle-header"
+              data-section-target="section-bookmark-body"
+              aria-expanded="true"
+              aria-controls="section-bookmark-body"
+            >
+              <span class="section-heading">★ 관심 부스</span>
+              <span class="section-arrow" aria-hidden="true">▾</span>
+            </button>
+            <div id="section-bookmark-body" class="section-collapsible-body">
+              <div id="bookmark-list" class="bookmark-list"></div>
+            </div>
+          </div>
+        </div>
+      </aside>
     </section>
   </main>
 
