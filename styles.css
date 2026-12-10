@@ -425,11 +425,21 @@ textarea {
   align-items: start;
 }
 
-.map-workspace.right-collapsed {
-  grid-template-columns: minmax(0, 1fr) auto;
+.map-workspace.right-menu-off {
+  grid-template-columns: minmax(0, 1fr);
 }
 
-/* 우측 고정 사이드 패널 (스크롤 시 화면 우측 상단에 고정) */
+.right-drawer-panel.menu-hidden {
+  display: none;
+}
+
+.menu-toggle-btn.is-off {
+  background: var(--brand-crimson);
+  border-color: var(--brand-crimson);
+  color: #ffffff;
+}
+
+/* 우측 고정 사이드 패널 전체 (스크롤 시 화면 우측 상단에 고정) */
 .right-drawer-panel {
   position: sticky;
   top: 16px;
@@ -444,17 +454,6 @@ textarea {
   flex-direction: column;
   gap: 14px;
   z-index: 120;
-  transition: width 0.2s ease, padding 0.2s ease;
-}
-
-.right-drawer-panel.collapsed {
-  width: auto;
-  padding: 12px 14px;
-  gap: 0;
-}
-
-.right-drawer-body[hidden] {
-  display: none !important;
 }
 
 .drawer-top-header {
@@ -466,51 +465,11 @@ textarea {
   border-bottom: 1px solid var(--border-light);
 }
 
-.right-drawer-panel.collapsed .drawer-top-header {
-  padding-bottom: 0;
-  border-bottom: none;
-}
-
 .drawer-main-title {
   font-size: 0.92rem;
   font-weight: 800;
   color: var(--text-primary);
   white-space: nowrap;
-}
-
-.right-drawer-panel.collapsed .drawer-main-title {
-  display: none;
-}
-
-.drawer-collapse-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-strong);
-  background: var(--bg-subtle);
-  color: var(--text-primary);
-  font-size: 0.78rem;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color 0.14s ease, border-color 0.14s ease;
-}
-
-.drawer-collapse-btn:hover {
-  border-color: var(--brand-crimson);
-  color: var(--brand-crimson);
-  background: var(--brand-crimson-soft);
-}
-
-.drawer-chevron {
-  display: inline-block;
-  transition: transform 0.2s ease;
-}
-
-.right-drawer-panel.collapsed .drawer-chevron {
-  transform: rotate(180deg);
 }
 
 .right-drawer-body {
@@ -1454,7 +1413,7 @@ textarea {
 /* 반응형 미디어 쿼리 */
 @media (max-width: 1080px) {
   .map-workspace,
-  .map-workspace.right-collapsed {
+  .map-workspace.right-menu-off {
     grid-template-columns: 1fr;
   }
   .right-drawer-panel {
