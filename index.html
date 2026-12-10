@@ -92,33 +92,7 @@
   <main class="main-container">
     <section id="map-section" class="map-workspace" aria-label="인터랙티브 부스 배치도">
 
-      <!-- 우측 고정 접기형 패널: 분류 / 구역 필터 / 관심 부스 -->
-      <aside id="right-drawer-panel" class="right-drawer-panel" aria-label="분류, 구역 필터 및 관심 부스">
-        <div class="drawer-top-header">
-          <span class="drawer-main-title">필터 및 관심 부스</span>
-        </div>
-
-        <div id="right-drawer-body" class="right-drawer-body">
-          <!-- 1. 분류 -->
-          <div class="panel-section">
-            <h2 class="section-heading">분류</h2>
-            <div id="legend-grid" class="legend-grid" role="group" aria-label="분류 필터"></div>
-          </div>
-
-          <!-- 2. 구역 필터 -->
-          <div class="panel-section">
-            <h2 class="section-heading">구역 필터</h2>
-            <div id="zone-chips" class="zone-chips" role="group" aria-label="구역별 필터"></div>
-          </div>
-
-          <!-- 3. 관심 부스 -->
-          <div class="panel-section">
-            <h2 class="section-heading">★ 관심 부스</h2>
-            <div id="bookmark-list" class="bookmark-list"></div>
-          </div>
-        </div>
-      </aside>
-      
+           
       <!-- 좌측/메인 벡터 플로어플랜 뷰어 -->
       <div class="map-stage-card">
         <div class="map-toolbar">
@@ -149,6 +123,33 @@
           <span>■ 검정 사각형/빨간 표식: 전시장 기둥 및 소화전 위치 · 하단 파랑/분홍 아이콘: 남/여 화장실</span>
         </div>
       </div>
+
+      <!-- 우측 고정 접기형 패널: 분류 / 구역 필터 / 관심 부스 -->
+      <aside id="right-drawer-panel" class="right-drawer-panel" aria-label="분류, 구역 필터 및 관심 부스">
+        <div class="drawer-top-header">
+          <span class="drawer-main-title">필터 및 관심 부스</span>
+        </div>
+
+        <div id="right-drawer-body" class="right-drawer-body">
+          <!-- 1. 분류 -->
+          <div class="panel-section">
+            <h2 class="section-heading">분류</h2>
+            <div id="legend-grid" class="legend-grid" role="group" aria-label="분류 필터"></div>
+          </div>
+
+          <!-- 2. 구역 필터 -->
+          <div class="panel-section">
+            <h2 class="section-heading">구역 필터</h2>
+            <div id="zone-chips" class="zone-chips" role="group" aria-label="구역별 필터"></div>
+          </div>
+
+          <!-- 3. 관심 부스 -->
+          <div class="panel-section">
+            <h2 class="section-heading">★ 관심 부스</h2>
+            <div id="bookmark-list" class="bookmark-list"></div>
+          </div>
+        </div>
+      </aside>
       
     </section>
   </main>
