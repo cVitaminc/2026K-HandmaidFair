@@ -1,7 +1,8 @@
 /**
- * K-핸드메이드페어 2026 인터랙티브 배치도 & 출품업체 상세 팝업 애플리케이션 (app.js)
- * - data.js(417개 부스 출품업체 데이터) 및 styles.css와 분리된 모듈형 컨트롤러
- * - 부스 셀 클릭 시 '부스명', '부스 번호(부스 위치)', '소개문구' 상세 팝업(모달) 표시
+ * K-핸드메이드페어 2026 인터랙티브 배치도 & 출품업체/세미나 팝업 컨트롤러 (app.js)
+ * - 제목 아래 '상세 정보 보기' 폴딩 토글 제어
+ * - 부스 셀 클릭 시 부스 상세 팝업(부스명, 부스 번호/위치, 소개문구) 오픈
+ * - 세미나 시간표 전용 팝업 모달 오픈 및 배치도 세미나장 연동
  */
 (function () {
   'use strict';
@@ -26,6 +27,7 @@
     showLabels: true,
     activeDay: 'ALL',
     seminarQuery: '',
+    isHeaderExpanded: false,
     // 뷰포트 변환 상태
     scale: 1,
     tx: 0,
@@ -71,7 +73,8 @@
   });
 
   const dom = {};
-  let lastFocusedElement = null;
+  let lastBoothTrigger = null;
+  let lastSeminarTrigger = null;
 
   function loadBookmarks() {
     try {
@@ -141,8 +144,29 @@
     return DATA.categories.find((c) => c.id === catId) || DATA.categories[5];
   }
 
+  function syncBodyModalLock() {
+    const anyOpen =
+      dom.modalBackdrop.classList.contains('open') ||
+      dom.seminarModalBackdrop.classList.contains('open');
+    document.body.classList.toggle('modal-open', anyOpen);
+  }
+
   // ==========================================
-  // 1. SVG 배치도 일괄 렌더링 (DocumentFragment 최적화)
+  // 1. 헤더 '상세 정보 보기' 폴딩 토글
+  // ==========================================
+  function toggleHeaderDetail() {
+    state.isHeaderExpanded = !state.isHeaderExpanded;
+    dom.btnFoldInfo.setAttribute('aria-expanded', String(state.isHeaderExpanded));
+    dom.foldBtnLabel.textContent = state.isHeaderExpanded ? '상세 정보 접기' : '상세 정보 보기';
+    if (state.isHeaderExpanded) {
+      dom.headerDetailPanel.removeAttribute('hidden');
+    } else {
+      dom.headerDetailPanel.setAttribute('hidden', '');
+    }
+  }
+
+  // ==========================================
+  // 2. SVG 배치도 일괄 렌더링 (DocumentFragment 최적화)
   // ==========================================
   function renderFloorPlan() {
     const svg = dom.svg;
@@ -317,7 +341,7 @@
   }
 
   // ==========================================
-  // 2. 좌측 컨트롤 패널 렌더링
+  // 3. 좌측 컨트롤 패널 렌더링
   // ==========================================
   function renderControls() {
     const counts = {
@@ -383,7 +407,7 @@
   }
 
   // ==========================================
-  // 3. 필터링 적용 (부스명 국/영문 + 부스번호 모두 매칭)
+  // 4. 필터링 적용
   // ==========================================
   function applyFilters() {
     const q = state.searchQuery.trim().toUpperCase();
@@ -422,7 +446,7 @@
   }
 
   // ==========================================
-  // 4. 부스 셀 선택 & 부스 상세 정보 팝업(모달) 열기
+  // 5. 부스 셀 선택 & 부스 상세 정보 팝업 열기
   // ==========================================
   function selectItem(itemId, options = {}) {
     const { focusViewport = false, openPopup = true } = options;
@@ -486,19 +510,19 @@
   }
 
   // ==========================================
-  // 5. 부스 상세 정보 모달 팝업 (부스명 / 부스 번호(위치) / 소개문구)
+  // 6. 팝업 1: 부스 상세 정보 모달
   // ==========================================
   function openBoothModal(item) {
-    lastFocusedElement = document.activeElement;
+    if (dom.seminarModalBackdrop.classList.contains('open')) {
+      closeSeminarModal(false);
+    }
+    lastBoothTrigger = document.activeElement;
     const catMeta = getCategoryMeta(item.category);
     const isBookmarked = state.bookmarks.has(item.id);
 
-    // 1) 상단 카테고리 배지
-    const swatchColor = catMeta.color;
-    dom.modalCategoryPill.style.background = swatchColor;
+    dom.modalCategoryPill.style.background = catMeta.color;
     dom.modalCategoryPill.textContent = catMeta.name;
 
-    // 2) 부스명 (국문 간판명 + 영문 간판명)
     const koName = item.nameKo || item.name || item.id;
     const enName = item.nameEn || '';
     dom.modalBoothName.innerHTML = `
@@ -506,7 +530,6 @@
       ${enName ? `<span class="modal-booth-en">${escapeHtml(enName)}</span>` : ''}
     `;
 
-    // 3) 부스 번호 (부스 위치)
     const badgeCode = item.type === 'facility' ? (item.id === 'FAC-CAFE' ? '카페테리아' : '세미나장') : item.id;
     const posDesc = item.locationText
       ? item.locationText.replace(new RegExp('^' + item.id + '\s*\((.*)\)$'), '$1')
@@ -528,34 +551,56 @@
       ${relatedHtml}
     `;
 
-    // 4) 소개문구 (+ 사용자 맞춤 편집 지원)
     const currentIntro = getEffectiveIntro(item);
     dom.modalBoothIntro.textContent = currentIntro;
     dom.modalIntroTextarea.value = currentIntro;
     dom.modalEditBox.classList.remove('visible');
 
-    // 하단 버튼 상태 동기화
     syncModalBookmarkButton(item.id, isBookmarked);
 
     if (item.id === 'FAC-SEMINAR') {
-      dom.modalLocateBtn.textContent = '세미나 시간표 보기 ↓';
+      dom.modalLocateBtn.textContent = '세미나 시간표 팝업 보기';
     } else {
       dom.modalLocateBtn.textContent = '배치도에서 위치 확대';
     }
 
     dom.modalBackdrop.classList.add('open');
     dom.modalBackdrop.setAttribute('aria-hidden', 'false');
-    document.body.classList.add('modal-open');
+    syncBodyModalLock();
     dom.modalCloseBtn.focus();
   }
 
-  function closeBoothModal() {
+  function closeBoothModal(restoreFocus = true) {
     if (!dom.modalBackdrop.classList.contains('open')) return;
     dom.modalBackdrop.classList.remove('open');
     dom.modalBackdrop.setAttribute('aria-hidden', 'true');
-    document.body.classList.remove('modal-open');
-    if (lastFocusedElement && typeof lastFocusedElement.focus === 'function') {
-      lastFocusedElement.focus();
+    syncBodyModalLock();
+    if (restoreFocus && lastBoothTrigger && typeof lastBoothTrigger.focus === 'function') {
+      lastBoothTrigger.focus();
+    }
+  }
+
+  // ==========================================
+  // 7. 팝업 2: 세미나 시간표 모달
+  // ==========================================
+  function openSeminarModal() {
+    if (dom.modalBackdrop.classList.contains('open')) {
+      closeBoothModal(false);
+    }
+    lastSeminarTrigger = document.activeElement;
+    dom.seminarModalBackdrop.classList.add('open');
+    dom.seminarModalBackdrop.setAttribute('aria-hidden', 'false');
+    syncBodyModalLock();
+    dom.seminarModalCloseBtn.focus();
+  }
+
+  function closeSeminarModal(restoreFocus = true) {
+    if (!dom.seminarModalBackdrop.classList.contains('open')) return;
+    dom.seminarModalBackdrop.classList.remove('open');
+    dom.seminarModalBackdrop.setAttribute('aria-hidden', 'true');
+    syncBodyModalLock();
+    if (restoreFocus && lastSeminarTrigger && typeof lastSeminarTrigger.focus === 'function') {
+      lastSeminarTrigger.focus();
     }
   }
 
@@ -613,7 +658,7 @@
   }
 
   // ==========================================
-  // 6. GPU 가속 SVG 뷰포트 줌 & 팬
+  // 8. GPU 가속 SVG 뷰포트 줌 & 팬
   // ==========================================
   let rafPending = false;
 
@@ -712,7 +757,6 @@
       dom.mapViewport.classList.remove('dragging');
     });
 
-    // 이벤트 위임: 부스 셀 클릭 시 상세 정보 팝업 즉시 오픈
     dom.svg.addEventListener('click', (e) => {
       if (moved) return;
       const target = e.target.closest('[data-item-id]');
@@ -721,7 +765,6 @@
       }
     });
 
-    // 키보드 접근성 (Enter / Space로 부스 셀 클릭)
     dom.svg.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         const target = e.target.closest('[data-item-id]');
@@ -732,7 +775,6 @@
       }
     });
 
-    // 호버 툴팁 (부스번호 + 출품업체명 미리보기)
     dom.svg.addEventListener('mousemove', (e) => {
       const target = e.target.closest('[data-item-id]');
       if (!target || isDragging) {
@@ -760,7 +802,7 @@
   }
 
   // ==========================================
-  // 7. 출품업체명(국/영문) & 부스번호 통합 자동완성 검색
+  // 9. 출품업체명 & 부스번호 자동완성 검색
   // ==========================================
   function renderSearchDropdown(query) {
     const q = query.trim().toUpperCase();
@@ -777,7 +819,6 @@
       }
     }
 
-    // 정확히 부스번호나 업체명 앞부분이 일치하는 항목 우선 정렬
     matches.sort((a, b) => {
       const aExact = a.id.toUpperCase() === q || (a.nameKo && a.nameKo.toUpperCase() === q) ? 0 : 1;
       const bExact = b.id.toUpperCase() === q || (b.nameKo && b.nameKo.toUpperCase() === q) ? 0 : 1;
@@ -817,7 +858,7 @@
   }
 
   // ==========================================
-  // 8. 세미나 시간표 렌더링
+  // 10. 세미나 시간표 팝업 내부 렌더링
   // ==========================================
   function renderSeminarTabs() {
     const frag = document.createDocumentFragment();
@@ -887,9 +928,16 @@
   }
 
   // ==========================================
-  // 9. UI 및 모달 이벤트 바인딩
+  // 11. UI 및 팝업 이벤트 바인딩
   // ==========================================
   function bindUIEvents() {
+    // 헤더 '상세 정보 보기' 폴딩 버튼
+    dom.btnFoldInfo.addEventListener('click', toggleHeaderDetail);
+
+    // 폴딩 영역 내부 '세미나 시간표 보기' 팝업 버튼
+    dom.btnOpenSeminarModal.addEventListener('click', openSeminarModal);
+
+    // 검색창
     const onSearchDebounced = debounce((val) => {
       state.searchQuery = val;
       applyFilters();
@@ -953,19 +1001,13 @@
       selectItem(tag.dataset.bookmarkId, { focusViewport: true, openPopup: true });
     });
 
-    // 모달 팝업 이벤트
-    dom.modalCloseBtn.addEventListener('click', closeBoothModal);
-    dom.modalConfirmCloseBtn.addEventListener('click', closeBoothModal);
+    // 부스 상세 모달 이벤트
+    dom.modalCloseBtn.addEventListener('click', () => closeBoothModal(true));
+    dom.modalConfirmCloseBtn.addEventListener('click', () => closeBoothModal(true));
 
     dom.modalBackdrop.addEventListener('click', (e) => {
       if (e.target === dom.modalBackdrop) {
-        closeBoothModal();
-      }
-    });
-
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && dom.modalBackdrop.classList.contains('open')) {
-        closeBoothModal();
+        closeBoothModal(true);
       }
     });
 
@@ -978,22 +1020,20 @@
       if (!state.selectedId) return;
       const item = itemMap.get(state.selectedId);
       if (!item) return;
-      closeBoothModal();
       if (item.id === 'FAC-SEMINAR') {
-        document.getElementById('seminar-section').scrollIntoView({ behavior: 'smooth' });
+        openSeminarModal();
       } else {
+        closeBoothModal(true);
         focusOnRect(item.x, item.y, item.w, item.h);
       }
     });
 
-    // 모달 내부 연계 부스 점프 클릭 (예: 강원갤러리 L-04, L-06, L-08, P-02)
     dom.modalBoothLocation.addEventListener('click', (e) => {
       const jumpBtn = e.target.closest('[data-jump-booth]');
       if (!jumpBtn) return;
       selectItem(jumpBtn.dataset.jumpBooth, { focusViewport: true, openPopup: true });
     });
 
-    // 모달 내 소개문구 커스텀 편집/초기화 기능
     dom.modalMemoToggle.addEventListener('click', () => {
       dom.modalEditBox.classList.toggle('visible');
       if (dom.modalEditBox.classList.contains('visible')) {
@@ -1028,6 +1068,48 @@
       renderSidebarDetailCard(item);
     });
 
+    // 세미나 시간표 모달 이벤트
+    dom.seminarModalCloseBtn.addEventListener('click', () => closeSeminarModal(true));
+    dom.seminarModalConfirmClose.addEventListener('click', () => closeSeminarModal(true));
+
+    dom.seminarModalBackdrop.addEventListener('click', (e) => {
+      if (e.target === dom.seminarModalBackdrop) {
+        closeSeminarModal(true);
+      }
+    });
+
+    dom.dayTabs.addEventListener('click', (e) => {
+      const tab = e.target.closest('[data-day-key]');
+      if (!tab) return;
+      state.activeDay = tab.dataset.dayKey;
+      dom.dayTabs.querySelectorAll('.day-tab').forEach((b) => {
+        b.classList.toggle('active', b.dataset.dayKey === state.activeDay);
+      });
+      renderSeminarTable();
+    });
+
+    dom.seminarSearch.addEventListener('input', debounce((e) => {
+      state.seminarQuery = e.target.value;
+      renderSeminarTable();
+    }, 120));
+
+    document.getElementById('btn-locate-seminar').addEventListener('click', () => {
+      closeSeminarModal(false);
+      selectItem('FAC-SEMINAR', { focusViewport: true, openPopup: false });
+      document.getElementById('map-section').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    // 전역 ESC 키 닫기 지원
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (dom.seminarModalBackdrop.classList.contains('open')) {
+          closeSeminarModal(true);
+        } else if (dom.modalBackdrop.classList.contains('open')) {
+          closeBoothModal(true);
+        }
+      }
+    });
+
     // 뷰포트 툴바 버튼
     document.getElementById('btn-zoom-in').addEventListener('click', () => {
       const r = dom.svg.getBoundingClientRect();
@@ -1053,30 +1135,16 @@
       e.currentTarget.textContent = state.showLabels ? '부스번호 숨김' : '부스번호 표시';
     });
     document.getElementById('btn-print').addEventListener('click', () => window.print());
-
-    // 세미나 섹션 컨트롤
-    dom.dayTabs.addEventListener('click', (e) => {
-      const tab = e.target.closest('[data-day-key]');
-      if (!tab) return;
-      state.activeDay = tab.dataset.dayKey;
-      dom.dayTabs.querySelectorAll('.day-tab').forEach((b) => {
-        b.classList.toggle('active', b.dataset.dayKey === state.activeDay);
-      });
-      renderSeminarTable();
-    });
-
-    dom.seminarSearch.addEventListener('input', debounce((e) => {
-      state.seminarQuery = e.target.value;
-      renderSeminarTable();
-    }, 120));
-
-    document.getElementById('btn-locate-seminar').addEventListener('click', () => {
-      document.getElementById('map-section').scrollIntoView({ behavior: 'smooth' });
-      selectItem('FAC-SEMINAR', { focusViewport: true, openPopup: true });
-    });
   }
 
   function init() {
+    // 헤더 폴딩 DOM
+    dom.btnFoldInfo = document.getElementById('btn-fold-info');
+    dom.foldBtnLabel = document.getElementById('fold-btn-label');
+    dom.headerDetailPanel = document.getElementById('header-detail-panel');
+    dom.btnOpenSeminarModal = document.getElementById('btn-open-seminar-modal');
+
+    // 배치도 및 사이드바 DOM
     dom.svg = document.getElementById('floorplan-svg');
     dom.mapViewport = document.getElementById('map-viewport');
     dom.tooltip = document.getElementById('map-tooltip');
@@ -1089,11 +1157,8 @@
     dom.zoneChips = document.getElementById('zone-chips');
     dom.detailContainer = document.getElementById('detail-card');
     dom.bookmarkList = document.getElementById('bookmark-list');
-    dom.dayTabs = document.getElementById('day-tabs');
-    dom.seminarTbody = document.getElementById('seminar-tbody');
-    dom.seminarSearch = document.getElementById('seminar-search');
 
-    // 모달 DOM 캐싱
+    // 부스 상세 모달 DOM
     dom.modalBackdrop = document.getElementById('booth-modal-backdrop');
     dom.modalCategoryPill = document.getElementById('modal-category-pill');
     dom.modalCloseBtn = document.getElementById('modal-close-btn');
@@ -1108,6 +1173,14 @@
     dom.modalIntroTextarea = document.getElementById('modal-intro-textarea');
     dom.btnSaveIntro = document.getElementById('btn-save-intro');
     dom.btnResetIntro = document.getElementById('btn-reset-intro');
+
+    // 세미나 시간표 모달 DOM
+    dom.seminarModalBackdrop = document.getElementById('seminar-modal-backdrop');
+    dom.seminarModalCloseBtn = document.getElementById('seminar-modal-close-btn');
+    dom.seminarModalConfirmClose = document.getElementById('seminar-modal-confirm-close');
+    dom.dayTabs = document.getElementById('day-tabs');
+    dom.seminarTbody = document.getElementById('seminar-tbody');
+    dom.seminarSearch = document.getElementById('seminar-search');
 
     renderFloorPlan();
     renderControls();

@@ -1,8 +1,7 @@
 @charset "UTF-8";
 /**
  * K-핸드메이드페어 2026 부스 배치도 & 출품업체 안내 스타일시트 (styles.css)
- * - CSS Custom Properties 기반 디자인 토큰
- * - GPU 가속 뷰포트, 부스 상세 모달 팝업, 반응형 & 인쇄 미디어 쿼리 최적화
+ * - 헤더 '상세 정보 보기' 폴딩 패널 + 부스 상세 팝업 + 세미나 시간표 팝업 스타일
  */
 
 :root {
@@ -89,28 +88,27 @@ textarea {
   top: 12px;
 }
 
-/* 상단 헤더 */
+/* ==========================================
+   상단 헤더 & '상세 정보 보기' 폴딩 패널
+   ========================================== */
 .site-header {
   background: linear-gradient(135deg, var(--brand-crimson) 0%, var(--brand-crimson-dark) 100%);
   color: #ffffff;
-  padding: 20px 24px;
+  padding: 18px 24px;
   box-shadow: 0 4px 16px rgba(207, 14, 54, 0.18);
 }
 
 .header-inner {
   max-width: 1520px;
   margin: 0 auto;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
 }
 
 .brand-block {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
 }
 
 .brand-badge {
@@ -118,31 +116,105 @@ textarea {
   align-items: center;
   gap: 6px;
   width: fit-content;
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   background: rgba(255, 255, 255, 0.18);
   padding: 3px 10px;
   border-radius: 999px;
+  margin-bottom: 4px;
 }
 
 .site-title {
   margin: 0;
-  font-size: clamp(1.45rem, 2.4vw, 2rem);
+  font-size: clamp(1.4rem, 2.3vw, 1.95rem);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 
+/* 제목 아래 '상세 정보 보기' 폴딩 버튼 */
+.btn-fold-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.48);
+  background: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.btn-fold-toggle:hover {
+  background: rgba(255, 255, 255, 0.25);
+  border-color: rgba(255, 255, 255, 0.75);
+}
+
+.btn-fold-toggle[aria-expanded="true"] {
+  background: #ffffff;
+  color: var(--brand-crimson);
+  border-color: #ffffff;
+}
+
+.fold-chevron {
+  display: inline-block;
+  font-size: 0.85rem;
+  line-height: 1;
+  transition: transform 0.2s ease;
+}
+
+.btn-fold-toggle[aria-expanded="true"] .fold-chevron {
+  transform: rotate(180deg);
+}
+
+/* 폴딩 상세 정보 박스 */
+.header-detail-panel {
+  width: 100%;
+  margin-top: 4px;
+  animation: slideFadeDown 0.18s ease-out;
+}
+
+.header-detail-panel[hidden] {
+  display: none !important;
+}
+
+@keyframes slideFadeDown {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.header-detail-inner {
+  width: 100%;
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: var(--radius-lg);
+  padding: 16px 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+}
+
 .event-meta-list {
-  margin: 4px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 18px;
+  gap: 6px 18px;
   font-size: 0.92rem;
-  color: rgba(255, 255, 255, 0.95);
+  color: rgba(255, 255, 255, 0.96);
 }
 
 .event-meta-list li {
@@ -153,7 +225,7 @@ textarea {
 
 .meta-note {
   width: 100%;
-  font-size: 0.84rem;
+  font-size: 0.83rem;
   color: rgba(255, 255, 255, 0.86);
 }
 
@@ -167,9 +239,9 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 16px;
+  padding: 9px 15px;
   border-radius: var(--radius-md);
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
@@ -184,29 +256,29 @@ textarea {
 .btn-white {
   background: #ffffff;
   color: var(--brand-crimson);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
 }
 
 .btn-outline-white {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.16);
   color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.45);
+  border-color: rgba(255, 255, 255, 0.52);
 }
 .btn-outline-white:hover {
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.28);
 }
 
 /* 메인 컨테이너 */
 .main-container {
   max-width: 1520px;
   margin: 0 auto;
-  padding: 20px 24px 48px;
+  padding: 20px 24px 36px;
   display: flex;
   flex-direction: column;
   gap: 24px;
 }
 
-/* 상단 인터랙티브 배치도 워크스페이스 */
+/* 인터랙티브 배치도 워크스페이스 */
 .map-workspace {
   display: grid;
   grid-template-columns: 365px minmax(0, 1fr);
@@ -256,7 +328,7 @@ textarea {
   border-radius: 999px;
 }
 
-/* 검색창 (부스명 국/영문 + 부스번호 통합 검색) */
+/* 검색창 */
 .search-box {
   position: relative;
   display: flex;
@@ -507,7 +579,7 @@ textarea {
 
 .btn-small {
   flex: 1;
-  padding: 7px 10px;
+  padding: 7px 12px;
   font-size: 0.81rem;
   font-weight: 700;
   border-radius: var(--radius-sm);
@@ -516,6 +588,7 @@ textarea {
   color: var(--text-primary);
   cursor: pointer;
   transition: all 0.15s ease;
+  white-space: nowrap;
 }
 
 .btn-small:hover {
@@ -626,7 +699,7 @@ textarea {
 .map-viewport {
   position: relative;
   width: 100%;
-  height: clamp(500px, 72vh, 780px);
+  height: clamp(520px, 75vh, 800px);
   background: #fafbfc;
   overflow: hidden;
   cursor: grab;
@@ -724,7 +797,6 @@ textarea {
   display: none;
 }
 
-/* 선택 펄스 링 애니메이션 */
 @keyframes pulseRing {
   0% {
     stroke-opacity: 0.95;
@@ -743,7 +815,6 @@ textarea {
   animation: pulseRing 1.3s ease-out infinite;
 }
 
-/* 플로팅 호버 툴팁 */
 .map-tooltip {
   position: absolute;
   pointer-events: none;
@@ -777,8 +848,7 @@ textarea {
 }
 
 /* ==========================================
-   부스 상세 정보 팝업 모달 (Booth Detail Popup Modal)
-   - 필수 노출 항목: 부스명, 부스 번호(부스 위치), 소개문구
+   공통 모달 백드롭 & 부스 상세 팝업 / 세미나 시간표 팝업
    ========================================== */
 .modal-backdrop {
   position: fixed;
@@ -804,6 +874,9 @@ textarea {
 .booth-modal {
   width: 100%;
   max-width: 540px;
+  max-height: calc(100vh - 40px);
+  display: flex;
+  flex-direction: column;
   background: var(--bg-surface);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-modal);
@@ -813,24 +886,31 @@ textarea {
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* 세미나 시간표 전용 와이드 팝업 */
+.booth-modal.seminar-modal {
+  max-width: 920px;
+}
+
 .modal-backdrop.open .booth-modal {
   transform: translateY(0) scale(1);
 }
 
 .modal-top-bar {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
+  gap: 12px;
   padding: 16px 22px;
   background: linear-gradient(135deg, #fff5f7 0%, #ffffff 100%);
   border-bottom: 1px solid var(--border-light);
+  flex-shrink: 0;
 }
 
 .modal-category-pill {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 800;
   padding: 4px 11px;
   border-radius: 999px;
@@ -838,9 +918,17 @@ textarea {
   color: var(--text-primary);
 }
 
+.seminar-modal-title {
+  margin: 6px 0 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
 .modal-close-btn {
   width: 34px;
   height: 34px;
+  flex-shrink: 0;
   border-radius: 50%;
   border: 1px solid var(--border-light);
   background: var(--bg-surface);
@@ -861,10 +949,17 @@ textarea {
 }
 
 .modal-body {
-  padding: 22px 24px 20px;
+  padding: 20px 24px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
+  overflow-y: auto;
+}
+
+.seminar-modal-sub {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
 }
 
 .modal-field-list {
@@ -1017,6 +1112,7 @@ textarea {
   gap: 8px;
   justify-content: space-between;
   align-items: center;
+  flex-shrink: 0;
 }
 
 .modal-footer-left,
@@ -1025,40 +1121,14 @@ textarea {
   gap: 8px;
 }
 
-/* 세미나 시간표 섹션 */
-.seminar-section {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  padding: 24px;
-}
-
-.seminar-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 18px;
-}
-
-.seminar-title-group h2 {
-  margin: 0 0 4px;
-  font-size: 1.35rem;
-  font-weight: 800;
-}
-
-.seminar-title-group p {
-  margin: 0;
-  font-size: 0.9rem;
-  color: var(--text-secondary);
-}
-
+/* ==========================================
+   세미나 시간표 팝업 내부 테이블 & 필터
+   ========================================== */
 .seminar-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
 }
 
@@ -1074,9 +1144,9 @@ textarea {
 .day-tab {
   border: none;
   background: transparent;
-  padding: 7px 13px;
+  padding: 6px 12px;
   border-radius: var(--radius-sm);
-  font-size: 0.85rem;
+  font-size: 0.83rem;
   font-weight: 700;
   color: var(--text-secondary);
   cursor: pointer;
@@ -1093,8 +1163,14 @@ textarea {
   padding: 8px 12px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
-  font-size: 0.86rem;
-  min-width: 210px;
+  font-size: 0.85rem;
+  min-width: 220px;
+}
+
+.seminar-search:focus {
+  outline: none;
+  border-color: var(--brand-crimson);
+  box-shadow: 0 0 0 3px rgba(207, 14, 54, 0.12);
 }
 
 .seminar-table-wrap {
@@ -1106,26 +1182,29 @@ textarea {
 .seminar-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
 }
 
 .seminar-table thead th {
   background: #ffebdc;
   color: #2b1d12;
   font-weight: 800;
-  padding: 11px 14px;
+  padding: 10px 14px;
   border-bottom: 1.5px solid #d9cbb8;
   text-align: left;
+  position: sticky;
+  top: 0;
+  z-index: 1;
 }
 
 .seminar-table thead th.col-date,
 .seminar-table thead th.col-time {
   text-align: center;
-  width: 110px;
+  width: 96px;
 }
 
 .seminar-table tbody td {
-  padding: 12px 14px;
+  padding: 11px 14px;
   border-bottom: 1px solid #ebe3d8;
   vertical-align: middle;
 }
@@ -1172,7 +1251,7 @@ textarea {
 .topic-tag {
   display: inline-block;
   margin-left: 8px;
-  font-size: 0.74rem;
+  font-size: 0.73rem;
   font-weight: 700;
   color: var(--brand-crimson);
   background: var(--brand-crimson-soft);
@@ -1182,8 +1261,8 @@ textarea {
 }
 
 .seminar-notice {
-  margin: 12px 0 0;
-  font-size: 0.82rem;
+  margin: 2px 0 0;
+  font-size: 0.8rem;
   color: var(--text-muted);
 }
 
@@ -1223,14 +1302,21 @@ textarea {
   .site-header {
     padding: 16px;
   }
+  .header-detail-inner {
+    padding: 14px;
+  }
+  .header-actions {
+    width: 100%;
+  }
+  .btn-action {
+    flex: 1;
+    justify-content: center;
+  }
   .main-container {
     padding: 14px 14px 36px;
   }
   .map-viewport {
     height: 430px;
-  }
-  .seminar-section {
-    padding: 16px;
   }
   .seminar-search {
     width: 100%;
@@ -1245,12 +1331,15 @@ textarea {
 
 /* 인쇄 최적화 */
 @media print {
+  .btn-fold-toggle,
   .header-actions,
   .control-panel,
   .map-toolbar,
-  .seminar-controls,
   .modal-backdrop {
     display: none !important;
+  }
+  .header-detail-panel[hidden] {
+    display: block !important;
   }
   .map-workspace {
     grid-template-columns: 1fr;

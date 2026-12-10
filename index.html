@@ -13,33 +13,65 @@
 <body>
   <a href="#map-section" class="skip-link">배치도 본문 바로가기</a>
 
-  <!-- 상단 행사 정보 헤더 -->
+  <!-- 상단 행사 정보 헤더 (제목 + '상세 정보 보기' 폴딩 구조) -->
   <header class="site-header">
     <div class="header-inner">
       <div class="brand-block">
-        <span class="brand-badge">COEX HALL B · INTERACTIVE FLOOR PLAN</span>
-        <h1 class="site-title">K-핸드메이드페어 2026 부스 배치도</h1>
-        <ul class="event-meta-list" aria-label="행사 기본 정보">
-          <li><strong>일자:</strong> 2026. 12. 17(목) - 20(일)</li>
-          <li><strong>장소:</strong> 서울 코엑스 1층 B홀 (COEX HALL B)</li>
-          <li class="meta-note">※ 관람 시간 : 오전 11시 ~ 오후 6시 (*입장 마감 : 오후 5시 30분)</li>
-        </ul>
-      </div>
+        <div class="title-row">
+          <div>
+            <span class="brand-badge">COEX HALL B · INTERACTIVE FLOOR PLAN</span>
+            <h1 class="site-title">K-핸드메이드페어 2026 부스 배치도</h1>
+          </div>
+        </div>
 
-      <nav class="header-actions" aria-label="주요 바로가기">
-        <a href="https://www.k-handmade.com/" target="_blank" rel="noopener noreferrer" class="btn-action btn-white">
-          K-핸드메이드페어 홈페이지 바로가기 ↗
-        </a>
-        <a href="#seminar-section" class="btn-action btn-outline-white">
-          세미나 시간표 바로가기 ↓
-        </a>
-      </nav>
+        <!-- 제목 아래 '상세 정보 보기' 폴딩 버튼 -->
+        <button
+          type="button"
+          id="btn-fold-info"
+          class="btn-fold-toggle"
+          aria-expanded="false"
+          aria-controls="header-detail-panel"
+        >
+          <span id="fold-btn-label">상세 정보 보기</span>
+          <span class="fold-chevron" aria-hidden="true">▾</span>
+        </button>
+
+        <!-- 폴딩 상세 영역: 일자, 장소, 홈페이지 링크, 세미나 시간표 팝업 버튼 -->
+        <div id="header-detail-panel" class="header-detail-panel" hidden>
+          <div class="header-detail-inner">
+            <ul class="event-meta-list" aria-label="행사 기본 정보">
+              <li><strong>일자:</strong> 2026. 12. 17(목) - 20(일)</li>
+              <li><strong>장소:</strong> 서울 코엑스 1층 B홀 (COEX HALL B)</li>
+              <li class="meta-note">※ 관람 시간 : 오전 11시 ~ 오후 6시 (*입장 마감 : 오후 5시 30분)</li>
+            </ul>
+
+            <nav class="header-actions" aria-label="주요 바로가기">
+              <a
+                href="https://www.k-handmade.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-action btn-white"
+              >
+                K-핸드메이드페어 홈페이지 바로가기 ↗
+              </a>
+              <button
+                type="button"
+                id="btn-open-seminar-modal"
+                class="btn-action btn-outline-white"
+                aria-haspopup="dialog"
+                aria-controls="seminar-modal-backdrop"
+              >
+                세미나 시간표 보기
+              </button>
+            </nav>
+          </div>
+        </div>
+      </div>
     </div>
   </header>
 
-  <!-- 메인 콘텐츠 -->
+  <!-- 메인 콘텐츠 (본문에는 배치도 워크스페이스만 집중 배치) -->
   <main class="main-container">
-    <!-- 인터랙티브 배치도 영역 -->
     <section id="map-section" class="map-workspace" aria-label="인터랙티브 부스 배치도">
       <!-- 좌측 검색 및 필터 패널 -->
       <aside class="control-panel">
@@ -111,47 +143,9 @@
         </div>
       </div>
     </section>
-
-    <!-- 하단 세미나 시간표 영역 -->
-    <section id="seminar-section" class="seminar-section" aria-labelledby="seminar-heading">
-      <div class="seminar-header">
-        <div class="seminar-title-group">
-          <h2 id="seminar-heading">세미나 시간표 (코엑스 B홀 내 세미나장)</h2>
-          <p>2026. 12. 17(목) ~ 12. 20(일) · 창작·사진·컬러·법률·브랜딩·VMD·글로벌 트렌드 총 11개 세션</p>
-        </div>
-
-        <div class="seminar-controls">
-          <div id="day-tabs" class="day-tabs" role="tablist" aria-label="세미나 일자 선택"></div>
-          <input
-            type="search"
-            id="seminar-search"
-            class="seminar-search"
-            placeholder="강연자 또는 주제 검색..."
-            aria-label="세미나 강연자 또는 주제 검색"
-          >
-          <button type="button" id="btn-locate-seminar" class="tool-btn">
-            배치도에서 세미나장 위치 보기 ↑
-          </button>
-        </div>
-      </div>
-
-      <div class="seminar-table-wrap">
-        <table class="seminar-table">
-          <thead>
-            <tr>
-              <th scope="col" class="col-date">일자</th>
-              <th scope="col" class="col-time">시간</th>
-              <th scope="col">강연자 및 강연 주제</th>
-            </tr>
-          </thead>
-          <tbody id="seminar-tbody"></tbody>
-        </table>
-      </div>
-      <p class="seminar-notice">※ 상기 내용은 주최 측 및 강연 업체 사정에 의해 일부 변경될 수 있습니다.</p>
-    </section>
   </main>
 
-  <!-- 부스 상세 정보 모달 팝업 -->
+  <!-- 팝업 1: 부스 상세 정보 모달 팝업 -->
   <div
     id="booth-modal-backdrop"
     class="modal-backdrop"
@@ -210,12 +204,72 @@
     </div>
   </div>
 
+  <!-- 팝업 2: 세미나 시간표 모달 팝업 (본문에서 분리) -->
+  <div
+    id="seminar-modal-backdrop"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-hidden="true"
+    aria-labelledby="seminar-modal-heading"
+  >
+    <div class="booth-modal seminar-modal">
+      <div class="modal-top-bar">
+        <div>
+          <span class="modal-category-pill" style="background:var(--color-seminar);border-color:var(--color-seminar-border);">COEX B홀 내 세미나장</span>
+          <h2 id="seminar-modal-heading" class="seminar-modal-title">K-핸드메이드페어 2026 세미나 시간표</h2>
+        </div>
+        <button type="button" id="seminar-modal-close-btn" class="modal-close-btn" aria-label="세미나 시간표 팝업 닫기">✕</button>
+      </div>
+
+      <div class="modal-body seminar-modal-body">
+        <p class="seminar-modal-sub">2026. 12. 17(목) ~ 12. 20(일) · 창작·사진·컬러·법률·브랜딩·VMD·글로벌 트렌드 총 11개 세션</p>
+
+        <div class="seminar-controls">
+          <div id="day-tabs" class="day-tabs" role="tablist" aria-label="세미나 일자 선택"></div>
+          <input
+            type="search"
+            id="seminar-search"
+            class="seminar-search"
+            placeholder="강연자 또는 주제 검색..."
+            aria-label="세미나 강연자 또는 주제 검색"
+          >
+        </div>
+
+        <div class="seminar-table-wrap">
+          <table class="seminar-table">
+            <thead>
+              <tr>
+                <th scope="col" class="col-date">일자</th>
+                <th scope="col" class="col-time">시간</th>
+                <th scope="col">강연자 및 강연 주제</th>
+              </tr>
+            </thead>
+            <tbody id="seminar-tbody"></tbody>
+          </table>
+        </div>
+        <p class="seminar-notice">※ 상기 내용은 주최 측 및 강연 업체 사정에 의해 일부 변경될 수 있습니다.</p>
+      </div>
+
+      <div class="modal-footer">
+        <div class="modal-footer-left">
+          <button type="button" id="btn-locate-seminar" class="btn-small">
+            배치도에서 세미나장 위치 보기
+          </button>
+        </div>
+        <div class="modal-footer-right">
+          <button type="button" id="seminar-modal-confirm-close" class="btn-small primary">닫기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <footer class="site-footer">
     <span>K-핸드메이드페어 2026 (서울 코엑스 1층 B홀) 부스 배치도 &amp; 출품업체 안내</span>
     <span>HTML · CSS · 데이터 · 스크립트 분리 최적화 설계 적용</span>
   </footer>
 
-  <!-- 렌더링 차단 방지를 위한 defer 스크립트 분리 로드 -->
+  <!-- 기존 data.js 그대로 재사용 + 업데이트된 app.js 로드 -->
   <script src="data.js" defer></script>
   <script src="app.js" defer></script>
 </body>
